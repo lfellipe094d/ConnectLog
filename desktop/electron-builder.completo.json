@@ -1,0 +1,40 @@
+{
+  "appId": "com.connectlog.desktop",
+  "productName": "ConnectLog",
+  "copyright": "ConnectLog",
+  "directories": {
+    "output": "../dist-desktop"
+  },
+  "files": [
+    "main.js",
+    "preload.js",
+    "util.js",
+    "config-padrao.json",
+    "package.json",
+    "pages/**/*"
+  ],
+  "win": {
+    "target": [
+      {
+        "target": "nsis",
+        "arch": [
+          "x64"
+        ]
+      }
+    ]
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "ConnectLog"
+  },
+  "artifactName": "ConnectLog-Completo-Setup-${version}.${ext}",
+  "extraResources": [
+    {
+      "from": "servidor-bundle",
+      "to": "servidor"
+    }
+  ]
+}

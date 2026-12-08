@@ -1,0 +1,19 @@
+{
+  "name": "connectlog-desktop",
+  "productName": "ConnectLog",
+  "version": "1.0.0",
+  "description": "ConnectLog – aplicativo para Windows",
+  "main": "main.js",
+  "author": "ConnectLog",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist:cliente": "electron-builder --win --config electron-builder.cliente.json",
+    "dist:completo": "electron-builder --win --config electron-builder.completo.json"
+  },
+  "devDependencies": {
+    "electron": "^45.2.1",
+    "electron-builder": "^26.18.0"
+  }
+}

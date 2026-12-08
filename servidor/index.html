@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ConnectLog</title>
+<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0b5cad"><link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--ink:#14202b;--bg:#f1f4f7;--card:#fff;--line:#d3dbe3;--acc:#0b5cad;--acc-ink:#fff;--warn:#c2410c;--ok:#15803d;--mut:#5d6b79}
+@media(prefers-color-scheme:dark){:root{--ink:#e6edf3;--bg:#0e1620;--card:#16212d;--line:#2b3a4a;--acc:#4da3ff;--acc-ink:#06182b;--warn:#fb923c;--ok:#4ade80;--mut:#8b9bab}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--card);border-bottom:2px solid var(--acc)}
+h1{font-size:18px;margin:0}h2{font-size:16px;margin:18px 0 8px}
+nav{display:flex;gap:4px;padding:8px 12px;overflow-x:auto}
+nav button{background:none;border:0;padding:8px 14px;color:var(--mut);font:inherit;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
+nav button.on{color:var(--ink);border-color:var(--acc);font-weight:600}
+main{padding:12px 16px;max-width:1040px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px;margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.f{display:flex;flex-direction:column;flex:1 1 140px;font-size:12px;color:var(--mut);gap:2px}
+input,select,button{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);min-width:0}
+button{cursor:pointer}button.p{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+button.s{padding:3px 8px;font-size:13px}
+.t{overflow-x:auto}table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:top}
+th{color:var(--mut);font-weight:500}small{color:var(--mut)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px}.kpi b{display:block;font-size:24px}.kpi span{color:var(--mut);font-size:13px}
+.badge{padding:2px 8px;border-radius:10px;border:1px solid var(--line);font-size:12px}
+.em_rota,.em_viagem{color:var(--acc);border-color:var(--acc)}.concluida,.disponivel{color:var(--ok);border-color:var(--ok)}.cancelada,.manutencao{color:var(--warn);border-color:var(--warn)}
+.bad{color:var(--warn);font-weight:600}
+#map{height:320px;border-radius:6px;border:1px solid var(--line);margin-bottom:12px}
+#msg{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:4px;display:none;max-width:90%;z-index:9999}
+#login{max-width:340px;margin:12vh auto;padding:0 16px}
+.hide{display:none!important}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="login" class="hide">
+  <div class="card"><h1>ConnectLog</h1><h2 id="lt">Entrar</h2>
+    <div class="row"><label class="f">Usuário<input id="lu" autocomplete="username"></label>
+    <label class="f">Senha<input id="lp" type="password" autocomplete="current-password"></label></div>
+    <p><button class="p" id="lb" onclick="entrar()">Entrar</button></p></div>
+</div>
+
+<div id="app" class="hide">
+  <header><h1>ConnectLog</h1><span><span id="who"></span> <button class="s" onclick="sair()">Sair</button></span></header>
+  <nav id="tabs"></nav>
+  <main>
+    <section id="t-painel">
+      <div class="kpis" id="cards"></div>
+      <h2>Vencimentos (CNH e documentos, próximos 30 dias)</h2>
+      <div class="card t"><table><thead><tr><th>Tipo</th><th>Item</th><th>Vencimento</th></tr></thead><tbody id="venc"></tbody></table></div>
+      <h2>Alertas recentes</h2>
+      <div class="card t"><table><thead><tr><th>Data</th><th>Veículo</th><th>Tipo</th><th>Detalhe</th></tr></thead><tbody id="alP"></tbody></table></div>
+    </section>
+
+    <section id="t-operacoes" class="hide">
+      <div class="card"><div class="row">
+        <label class="f">Tipo<select id="otp"><option value="entrega">Entrega</option><option value="coleta">Coleta</option></select></label>
+        <label class="f">Cliente<select id="ocl" onchange="pickCli()"></select></label>
+        <label class="f">Endereço<input id="oend"></label>
+        <label class="f">Latitude<input id="olat" type="number" step="any"></label>
+        <label class="f">Longitude<input id="olng" type="number" step="any"></label>
+        <button onclick="geo('oend','olat','olng')">Buscar coordenadas</button></div>
+        <div class="row" style="margin-top:8px">
+        <label class="f">Data<input id="odt" type="date"></label>
+        <label class="f">Veículo<select id="ove"></select></label>
+        <label class="f">Motorista<select id="omo"></select></label>
+        <label class="f">Carga<input id="oca"></label>
+        <label class="f">Peso (kg)<input id="ope" type="number" step="any"></label>
+        <label class="f">Valor do frete (R$)<input id="ovl" type="number" step="any"></label>
+        <button class="p" onclick="addOp()">Criar operação</button></div></div>
+      <div class="row"><label class="f">Data<input id="fdt" type="date" onchange="listaOps()"></label>
+        <label class="f">Status<select id="fst" onchange="listaOps()"><option value="">Todos</option><option value="pendente">Pendente</option><option value="em_rota">Em rota</option><option value="concluida">Concluída</option><option value="cancelada">Cancelada</option></select></label></div>
+      <div class="card t" style="margin-top:8px"><table><thead><tr><th>#</th><th>Tipo</th><th>Cliente / endereço</th><th>Data</th><th>Veículo / motorista</th><th>Carga</th><th>Frete</th><th>Status</th><th></th></tr></thead><tbody id="ops"></tbody></table></div>
+      <div class="card hide" id="histBox"></div>
+    </section>
+
+    <section id="t-rastreio" class="hide">
+      <div id="map"></div>
+      <div class="card"><div class="row">
+        <label class="f">Veículo<select id="rv"></select></label>
+        <label class="f">Dia<input id="rdia" type="date"></label>
+        <button class="p" onclick="verTrajeto()">Ver trajeto</button></div>
+        <p id="resTraj"></p>
+        <div class="t"><table><thead><tr><th>Parada</th><th>Início</th><th>Fim</th><th>Minutos</th></tr></thead><tbody id="paradas"></tbody></table></div></div>
+      <h2>Frota</h2>
+      <div class="card t"><table><thead><tr><th>Veículo</th><th>Status</th><th>Velocidade</th><th>Última posição</th></tr></thead><tbody id="frota"></tbody></table></div>
+      <h2>Alertas</h2>
+      <div class="card t"><table><thead><tr><th>Data</th><th>Veículo</th><th>Tipo</th><th>Detalhe</th></tr></thead><tbody id="alR"></tbody></table></div>
+      <div class="card"><b>Compartilhar a localização deste aparelho</b> <small>(escolha o veículo acima; precisa de https ou localhost; mantenha a tela aberta)</small>
+        <p class="row"><button id="btGps" class="p" onclick="gps()">Iniciar compartilhamento</button><span id="gpsSt"></span></p></div>
+      <div class="card"><b>Simular posição de GPS</b> <small>(para testes; rastreadores reais enviam para /api/rastreio/posicao)</small>
+        <div class="row"><label class="f">Latitude<input id="slat" type="number" step="any"></label>
+        <label class="f">Longitude<input id="slng" type="number" step="any"></label>
+        <label class="f">Velocidade (km/h)<input id="svel" type="number" step="any" value="0"></label>
+        <button onclick="simular()">Enviar posição</button></div></div>
+    </section>
+
+    <section id="t-rotas" class="hide">
+      <div class="card"><div class="row"><label class="f">Data<input id="rtd" type="date"></label>
+        <label class="f">Motorista<select id="rtm"></select></label><button class="p" onclick="otimizar()">Gerar rota</button></div></div>
+      <div class="card t" id="rotaBox">Escolha data e motorista.</div>
+    </section>
+
+    <section id="t-cadastros" class="hide">
+      <div class="row" id="pills" style="margin-bottom:8px"></div>
+      <div class="card"><div class="row" id="cadForm"></div></div>
+      <div class="card t"><table><thead id="cadHead"></thead><tbody id="cadBody"></tbody></table></div>
+    </section>
+
+    <section id="t-financeiro" class="hide">
+      <div class="row"><label class="f" style="max-width:200px">Mês<input id="fm" type="month" onchange="ldFin()"></label></div>
+      <div class="kpis" id="finCards" style="margin:8px 0"></div>
+      <div class="card"><b>Lançar despesa</b><div class="row">
+        <label class="f">Tipo<select id="dtp"></select></label><label class="f">Veículo<select id="dve"></select></label>
+        <label class="f">Valor (R$)<input id="dvl" type="number" step="any"></label><label class="f">Data<input id="ddt" type="date"></label>
+        <label class="f">Descrição<input id="dds"></label><button class="p" onclick="addDesp()">Lançar</button></div></div>
+      <h2>Por veículo</h2><div class="card t"><table><thead><tr><th>Veículo</th><th>Receita</th><th>Despesa</th><th>Lucro</th></tr></thead><tbody id="finV"></tbody></table></div>
+      <h2>Despesas por tipo</h2><div class="card t"><table><tbody id="finT"></tbody></table></div>
+      <h2>Lançamentos do mês</h2><div class="card t"><table><thead><tr><th>Data</th><th>Tipo</th><th>Veículo</th><th>Descrição</th><th>Valor</th></tr></thead><tbody id="finD"></tbody></table></div>
+    </section>
+
+    <section id="t-usuarios" class="hide">
+      <div class="card"><div class="row"><label class="f">Login<input id="uu"></label><label class="f">Senha (mín. 6)<input id="us" type="password"></label>
+        <label class="f">Perfil<select id="up"><option value="operador">Operador</option><option value="financeiro">Financeiro</option><option value="admin">Admin</option></select></label>
+        <button class="p" onclick="addUser()">Criar usuário</button></div></div>
+      <div class="card t"><table><tbody id="users"></tbody></table></div>
+      <h2>Backups</h2><div class="card"><button class="p" onclick="mkBackup()">Gerar backup agora</button> <small>O sistema também gera um por dia e guarda os 30 mais recentes.</small>
+        <div class="t"><table><tbody id="bkps"></tbody></table></div></div>
+    </section>
+  </main>
+</div>
+<div id="msg" role="status"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hoje=()=>new Date().toLocaleDateString('sv-SE');
+const R=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const opt=(l,f,vz)=>(vz!==undefined?`<option value="">${vz}</option>`:'')+l.map(x=>`<option value="${x.id}">${esc(f(x))}</option>`).join('');
+let ST={},me=null,cur='painel',C={},OPS=[],ent='clientes',editId=null;
+
+const CAD={
+ transportadoras:{t:'Transportadoras',f:[['nome','Nome'],['cnpj','CNPJ'],['telefone','Telefone'],['email','E-mail','email']]},
+ clientes:{t:'Clientes',f:[['nome','Nome'],['documento','CPF/CNPJ'],['telefone','Telefone'],['endereco','Endereço, cidade, UF'],['lat','Latitude','number'],['lng','Longitude','number']]},
+ veiculos:{t:'Veículos',f:[['placa','Placa'],['modelo','Modelo'],['tipo','Tipo (VUC, Toco, Carreta…)'],['capacidade_kg','Capacidade (kg)','number'],['km','Km atual','number'],['venc_documento','Venc. documento','date'],['transportadora_id','Transportadora','sel:transportadoras'],['status','Status','opt:disponivel,em_viagem,manutencao']]},
+ motoristas:{t:'Motoristas',f:[['nome','Nome'],['cnh','CNH'],['categoria','Categoria'],['validade_cnh','Validade da CNH','date'],['telefone','Telefone'],['status','Status','opt:ativo,inativo']]}
+};
+const TABS={painel:['Painel',['admin','operador','financeiro']],operacoes:['Operações',['admin','operador']],rastreio:['Rastreamento',['admin','operador']],
+ rotas:['Rotas',['admin','operador']],cadastros:['Cadastros',['admin','operador']],financeiro:['Financeiro',['admin','financeiro']],usuarios:['Usuários',['admin']]};
+
+function toast(t){const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>m.style.display='none',3500)}
+async function api(url,body,method){
+  const r=await fetch('/api/'+url,body===undefined?{}:{method:method||'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));
+  if(r.status===401&&url!=='login'){me=null;show();return null}
+  if(!r.ok){toast(j.erro||'Erro inesperado');return null}
+  return j;
+}
+const carregar=(...es)=>Promise.all(es.map(async e=>C[e]=await api('cad/'+e)||[]));
+function show(){
+  document.title='ConnectLog'+(ST.empresa?' · '+ST.empresa:'');
+  $('lt').textContent=ST.primeiro_acesso?'Primeiro acesso: crie o administrador':'Entrar';$('lb').textContent=ST.primeiro_acesso?'Criar administrador':'Entrar';
+  $('login').classList.toggle('hide',!!me);$('app').classList.toggle('hide',!me);
+  if(!me)return;
+  $('who').textContent=me.login+' ('+me.perfil+')';
+  const ks=Object.keys(TABS).filter(k=>TABS[k][1].includes(me.perfil));
+  $('tabs').innerHTML=ks.map(k=>`<button data-t="${k}" onclick="tab('${k}')">${TABS[k][0]}</button>`).join('');
+  tab('painel');
+}
+function tab(n){
+  cur=n;document.querySelectorAll('main section').forEach(s=>s.classList.add('hide'));$('t-'+n).classList.remove('hide');
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===n));
+  ({painel:ldPainel,operacoes:ldOps,rastreio:ldRastreio,rotas:ldRotas,cadastros:ldCad,financeiro:ldFin,usuarios:ldUsers})[n]();
+}
+async function entrar(){const r=await api(ST.primeiro_acesso?'primeiro-acesso':'login',{login:$('lu').value,senha:$('lp').value});if(r){ST.primeiro_acesso=false;me=r;show()}}
+async function sair(){await api('logout',{});me=null;show()}
+async function geo(e,la,ln){const r=await api('geocode?q='+encodeURIComponent($(e).value));if(r){$(la).value=r.lat;$(ln).value=r.lng;toast('Coordenadas preenchidas')}}
+function imprimir(h){const w=window.open('','_blank');if(!w)return toast('Libere pop-ups para imprimir');w.document.write(h);w.document.close();w.print()}
+
+/* ---------- Painel ---------- */
+const alRows=a=>a.map(x=>`<tr><td>${esc(x.data)}</td><td>${esc(x.placa)}</td><td class="bad">${esc(x.tipo.replace('_',' '))}</td><td>${esc(x.mensagem)}</td></tr>`).join('')||'<tr><td>Nenhum alerta.</td></tr>';
+async function ldPainel(){
+  const p=await api('painel');if(!p)return;
+  const n=(a,s)=>(a.find(x=>x.status===s)||{n:0}).n;
+  $('cards').innerHTML=[['Operações hoje',p.ops.reduce((s,x)=>s+x.n,0)],['Em rota',n(p.ops,'em_rota')],['Concluídas hoje',n(p.ops,'concluida')],
+   ['Veículos disponíveis',n(p.frota,'disponivel')],['Veículos em viagem',n(p.frota,'em_viagem')],['Em manutenção',n(p.frota,'manutencao')],
+   ['Alertas (24h)',p.alertas],['Vencimentos',p.vencimentos.length]].map(([a,b])=>`<div class="kpi"><b>${b}</b><span>${a}</span></div>`).join('');
+  $('venc').innerHTML=p.vencimentos.map(v=>`<tr><td>${esc(v.tipo)}</td><td>${esc(v.item)}</td><td class="${v.venc<hoje()?'bad':''}">${esc(v.venc)}${v.venc<hoje()?' (vencido)':''}</td></tr>`).join('')||'<tr><td>Nada a vencer.</td></tr>';
+  $('alP').innerHTML=alRows(await api('alertas')||[]);
+}
+
+/* ---------- Operações ---------- */
+async function ldOps(){
+  await carregar('clientes','veiculos','motoristas');
+  $('ocl').innerHTML=opt(C.clientes,c=>c.nome,'Selecione…');
+  $('ove').innerHTML=opt(C.veiculos,v=>`${v.placa} (${v.status})`,'—');
+  $('omo').innerHTML=opt(C.motoristas,m=>m.nome,'—');
+  if(!$('odt').value)$('odt').value=hoje();
+  listaOps();
+}
+function pickCli(){const c=C.clientes.find(x=>x.id==$('ocl').value);if(!c)return;$('oend').value=c.endereco||'';$('olat').value=c.lat??'';$('olng').value=c.lng??''}
+async function addOp(){
+  const n=id=>$(id).value===''?null:+$(id).value;
+  const r=await api('operacoes',{tipo:$('otp').value,cliente_id:n('ocl'),endereco:$('oend').value,lat:n('olat'),lng:n('olng'),data:$('odt').value,
+   veiculo_id:n('ove'),motorista_id:n('omo'),carga:$('oca').value,peso_kg:n('ope'),valor_frete:n('ovl')});
+  if(r){['oend','olat','olng','oca','ope','ovl'].forEach(i=>$(i).value='');$('ocl').value='';toast('Operação criada');listaOps()}
+}
+const acoes=o=>[
+  o.status==='pendente'?`<button class="s" onclick="st(${o.id},'em_rota')">Iniciar</button>`:'',
+  o.status==='em_rota'?`<button class="s" onclick="st(${o.id},'concluida')">Concluir</button>`:'',
+  o.status==='pendente'||o.status==='em_rota'?`<button class="s" onclick="st(${o.id},'cancelada')">Cancelar</button>`:'',
+  `<button class="s" onclick="doc(${o.id})">Documento</button>`,`<button class="s" onclick="verHist(${o.id})">Histórico</button>`].join(' ');
+async function listaOps(){
+  const q=new URLSearchParams();if($('fdt').value)q.set('data',$('fdt').value);if($('fst').value)q.set('status',$('fst').value);
+  OPS=await api('operacoes?'+q)||[];
+  $('ops').innerHTML=OPS.map(o=>`<tr><td>${o.id}</td><td>${o.tipo}</td><td>${esc(o.cliente)}<br><small>${esc(o.endereco)}</small></td><td>${esc(o.data)}</td>
+   <td>${esc(o.placa)}<br><small>${esc(o.motorista)}</small></td><td>${esc(o.carga)}${o.peso_kg?'<br><small>'+o.peso_kg+' kg</small>':''}</td>
+   <td>${o.valor_frete!=null?R(o.valor_frete):''}</td><td><span class="badge ${o.status}">${o.status.replace('_',' ')}</span></td><td>${acoes(o)}</td></tr>`).join('')||'<tr><td>Nenhuma operação encontrada.</td></tr>';
+}
+async function st(id,status){
+  const obs=status==='cancelada'?prompt('Motivo do cancelamento (opcional):')||'':'';
+  if(await api(`operacoes/${id}/status`,{status,obs})){toast('Status atualizado');listaOps()}
+}
+async function verHist(id){
+  const h=await api(`operacoes/${id}/historico`)||[];
+  $('histBox').classList.remove('hide');
+  $('histBox').innerHTML=`<b>Histórico da operação #${id}</b><div class="t"><table>${h.map(x=>`<tr><td>${esc(x.data)}</td><td>${esc(x.status.replace('_',' '))}</td><td>${esc(x.usuario)}</td><td>${esc(x.obs)}</td></tr>`).join('')}</table></div>`;
+  $('histBox').scrollIntoView();
+}
+async function doc(id){
+  const o=await api(`operacoes/${id}/documento`,{});if(!o)return;
+  imprimir(`<title>${esc(o.documento)}</title><body style="font:15px sans-serif;max-width:720px;margin:24px auto">
+  <h2>Documento de Transporte ${esc(o.documento)}</h2><p><small>Documento interno de controle. Não substitui CT-e/DACTE.</small></p>
+  <p><b>Tipo:</b> ${esc(o.tipo)} &nbsp; <b>Data:</b> ${esc(o.data)}<br><b>Transportadora:</b> ${esc(o.transportadora)} ${esc(o.transportadora_cnpj)}<br>
+  <b>Veículo:</b> ${esc(o.placa)} ${esc(o.modelo)}<br><b>Motorista:</b> ${esc(o.motorista)} (CNH ${esc(o.cnh)})</p>
+  <p><b>Cliente:</b> ${esc(o.cliente)} ${esc(o.cliente_doc)}<br><b>Endereço:</b> ${esc(o.endereco)}</p>
+  <p><b>Carga:</b> ${esc(o.carga)} &nbsp; <b>Peso:</b> ${o.peso_kg??''} kg &nbsp; <b>Frete:</b> ${o.valor_frete!=null?R(o.valor_frete):''}</p>
+  <p style="margin-top:60px">Assinatura do recebedor: ______________________________</p></body>`);
+}
+
+/* ---------- Rastreamento ---------- */
+let map,fleetL,trackL;
+function iniciaMapa(){
+  if(typeof L==='undefined'){$('map').textContent='Mapa indisponível (sem acesso ao Leaflet). Use as tabelas abaixo.';return false}
+  if(!map){map=L.map('map').setView(me.deposito,11);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+    fleetL=L.layerGroup().addTo(map);trackL=L.layerGroup().addTo(map);L.circleMarker(me.deposito,{radius:7,color:'#c2410c'}).bindPopup('Depósito').addTo(map)}
+  setTimeout(()=>map.invalidateSize(),50);return true;
+}
+async function ldRastreio(){
+  await carregar('veiculos');$('rv').innerHTML=opt(C.veiculos,v=>v.placa);
+  if(!$('rdia').value)$('rdia').value=hoje();
+  if(!$('slat').value){$('slat').value=me.deposito[0];$('slng').value=me.deposito[1]}
+  iniciaMapa();ldFrota();$('alR').innerHTML=alRows(await api('alertas')||[]);
+}
+async function ldFrota(){
+  const f=await api('rastreio/frota')||[];
+  $('frota').innerHTML=f.map(x=>`<tr><td>${esc(x.placa)}<br><small>${esc(x.modelo)}</small></td><td><span class="badge ${x.status}">${esc(x.status.replace('_',' '))}</span></td>
+   <td class="${x.velocidade>me.limite?'bad':''}">${x.velocidade!=null?x.velocidade+' km/h':'—'}</td><td>${esc(x.ts)||'sem sinal'}</td></tr>`).join('')||'<tr><td>Nenhum veículo cadastrado.</td></tr>';
+  if(map){fleetL.clearLayers();f.filter(x=>x.lat!=null).forEach(x=>L.marker([x.lat,x.lng]).bindPopup(`${esc(x.placa)}<br>${x.velocidade} km/h<br>${esc(x.ts)}`).addTo(fleetL))}
+}
+async function verTrajeto(){
+  if(!$('rv').value)return toast('Cadastre um veículo primeiro');
+  const t=await api(`rastreio/${$('rv').value}/trajeto?data=${$('rdia').value}`);if(!t)return;
+  $('resTraj').textContent=t.pontos.length?`${t.pontos.length} posições · ${t.distancia_km} km · velocidade máxima ${t.vel_max} km/h`:'Sem posições nesse dia.';
+  $('paradas').innerHTML=t.paradas.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.inicio)}</td><td>${esc(p.fim)}</td><td>${p.minutos}</td></tr>`).join('')||'<tr><td colspan="4">Nenhuma parada longa.</td></tr>';
+  if(map){trackL.clearLayers();if(t.pontos.length){const ll=t.pontos.map(p=>[p.lat,p.lng]);L.polyline(ll,{color:'#0b5cad'}).addTo(trackL);
+    t.paradas.forEach(p=>L.circleMarker([p.lat,p.lng],{radius:8,color:'#c2410c'}).bindPopup(`Parada de ${p.minutos} min`).addTo(trackL));map.fitBounds(ll,{padding:[20,20]})}}
+}
+let gpsId=null,gpsUlt=0;
+function gps(){
+  if(gpsId!==null){navigator.geolocation.clearWatch(gpsId);gpsId=null;$('btGps').textContent='Iniciar compartilhamento';$('gpsSt').textContent='';return}
+  if(!navigator.geolocation||!isSecureContext)return toast('O GPS exige https ou localhost neste aparelho');
+  if(!$('rv').value)return toast('Escolha o veículo');
+  const vid=+$('rv').value;
+  gpsId=navigator.geolocation.watchPosition(p=>{
+    if(Date.now()-gpsUlt<10000)return;gpsUlt=Date.now();
+    const v=p.coords.speed!=null&&!isNaN(p.coords.speed)?p.coords.speed*3.6:0;
+    api('rastreio/posicao',{veiculo_id:vid,lat:p.coords.latitude,lng:p.coords.longitude,velocidade:Math.round(v)});
+    $('gpsSt').textContent=' Enviando… '+new Date().toLocaleTimeString('pt-BR');
+  },e=>toast('Não foi possível obter a localização: '+e.message),{enableHighAccuracy:true,maximumAge:5000});
+  $('btGps').textContent='Parar compartilhamento';
+}
+async function simular(){
+  if(!$('rv').value)return toast('Cadastre um veículo primeiro');
+  const r=await api('rastreio/posicao',{veiculo_id:+$('rv').value,lat:+$('slat').value,lng:+$('slng').value,velocidade:+$('svel').value});
+  if(r){toast('Posição enviada');ldFrota();$('alR').innerHTML=alRows(await api('alertas')||[])}
+}
+
+/* ---------- Rotas ---------- */
+async function ldRotas(){await carregar('motoristas');$('rtm').innerHTML=opt(C.motoristas,m=>m.nome);if(!$('rtd').value)$('rtd').value=hoje()}
+async function otimizar(){
+  const r=await api('rotas/otimizar',{data:$('rtd').value,motorista_id:+$('rtm').value});if(!r)return;
+  $('rotaBox').innerHTML=r.rota.length?`<table><thead><tr><th>Ordem</th><th>Tipo</th><th>Cliente</th><th>Endereço</th><th>Status</th></tr></thead><tbody>${r.rota.map(e=>`<tr><td>${e.ordem}</td><td>${e.tipo}</td><td>${esc(e.cliente)}</td><td>${esc(e.endereco)}</td><td>${e.status.replace('_',' ')}</td></tr>`).join('')}</tbody></table>
+   <p>Distância estimada (linha reta, ida e volta ao depósito): <b>${r.distancia_km} km</b></p><p><a href="${esc(r.mapa)}" target="_blank" rel="noopener">Abrir rota no Google Maps</a></p>`:'Nenhuma operação pendente ou em rota para esse motorista e data.';
+}
+
+/* ---------- Cadastros ---------- */
+function campo([k,l,t='text']){
+  let i;
+  if(t.startsWith('sel:'))i=`<select id="c_${k}">${opt(C[t.slice(4)],x=>x.nome||x.placa,'')}</select>`;
+  else if(t.startsWith('opt:'))i=`<select id="c_${k}">${t.slice(4).split(',').map(o=>`<option>${o}</option>`).join('')}</select>`;
+  else i=`<input id="c_${k}" type="${t}"${t==='number'?' step="any"':''}>`;
+  return `<label class="f">${l}${i}</label>`;
+}
+const cel=(r,[k,,t='text'])=>{if(t.startsWith('sel:')){const o=C[t.slice(4)].find(x=>x.id===r[k]);return o?(o.nome||o.placa):''}return r[k]??''};
+async function ldCad(){
+  await carregar('transportadoras','clientes','veiculos','motoristas');
+  const c=CAD[ent];
+  $('pills').innerHTML=Object.entries(CAD).map(([k,v])=>`<button class="${k===ent?'p':''}" onclick="ent='${k}';editId=null;ldCad()">${v.t}</button>`).join('');
+  $('cadForm').innerHTML=c.f.map(campo).join('')+(ent==='clientes'?`<button onclick="geo('c_endereco','c_lat','c_lng')">Buscar coordenadas</button>`:'')+
+   `<button class="p" id="btSalvar" onclick="salvarCad()">Cadastrar</button>`;
+  $('cadHead').innerHTML='<tr>'+c.f.map(f=>`<th>${f[1]}</th>`).join('')+'<th></th></tr>';
+  $('cadBody').innerHTML=C[ent].map(r=>'<tr>'+c.f.map(f=>`<td>${esc(cel(r,f))}</td>`).join('')+`<td><button class="s" onclick="editarCad(${r.id})">Editar</button></td></tr>`).join('')||`<tr><td>Nenhum registro.</td></tr>`;
+}
+async function salvarCad(){
+  const b={};CAD[ent].f.forEach(([k,,t='text'])=>{const v=$('c_'+k).value;b[k]=(t==='number'||t.startsWith('sel:'))?(v===''?null:+v):v});
+  const r=editId?await api(`cad/${ent}/${editId}`,b,'PUT'):await api('cad/'+ent,b);
+  if(r){toast(editId?'Registro atualizado':'Cadastrado com sucesso');editId=null;ldCad()}
+}
+function editarCad(id){
+  editId=id;const r=C[ent].find(x=>x.id===id);
+  CAD[ent].f.forEach(([k])=>$('c_'+k).value=r[k]??'');
+  $('btSalvar').textContent='Salvar alterações';$('cadForm').scrollIntoView();
+}
+
+/* ---------- Financeiro ---------- */
+async function ldFin(){
+  if(!$('fm').value)$('fm').value=hoje().slice(0,7);
+  if(!$('ddt').value)$('ddt').value=hoje();
+  await carregar('veiculos');
+  $('dve').innerHTML=opt(C.veiculos,v=>v.placa,'Sem veículo');
+  $('dtp').innerHTML=['combustivel','manutencao','pedagio','salario','seguro','outros'].map(t=>`<option>${t}</option>`).join('');
+  const mes=$('fm').value,r=await api('financeiro/resumo?mes='+mes),d=await api('despesas?mes='+mes);if(!r||!d)return;
+  $('finCards').innerHTML=[['Receita (fretes concluídos)',r.receita],['Despesas',r.despesa],['Lucro',r.lucro]].map(([a,b])=>`<div class="kpi"><b class="${b<0?'bad':''}">${R(b)}</b><span>${a}</span></div>`).join('');
+  $('finV').innerHTML=r.por_veiculo.map(v=>`<tr><td>${esc(v.placa)}</td><td>${R(v.receita)}</td><td>${R(v.despesa)}</td><td class="${v.lucro<0?'bad':''}">${R(v.lucro)}</td></tr>`).join('')||'<tr><td>Sem veículos.</td></tr>';
+  $('finT').innerHTML=r.por_tipo.map(t=>`<tr><td>${esc(t.tipo)}</td><td>${R(t.total)}</td></tr>`).join('')||'<tr><td>Sem despesas no mês.</td></tr>';
+  $('finD').innerHTML=d.map(x=>`<tr><td>${esc(x.data)}</td><td>${esc(x.tipo)}</td><td>${esc(x.placa)}</td><td>${esc(x.descricao)}</td><td>${R(x.valor)}</td></tr>`).join('')||'<tr><td colspan="5">Nenhum lançamento.</td></tr>';
+}
+async function addDesp(){
+  const r=await api('despesas',{tipo:$('dtp').value,veiculo_id:$('dve').value||null,valor:$('dvl').value,data:$('ddt').value,descricao:$('dds').value});
+  if(r){$('dvl').value=$('dds').value='';toast('Despesa lançada');ldFin()}
+}
+
+/* ---------- Usuários ---------- */
+async function ldUsers(){
+  const u=await api('usuarios')||[];$('users').innerHTML=u.map(x=>`<tr><td>${esc(x.login)}</td><td>${esc(x.perfil)}</td></tr>`).join('');
+  const b=await api('sistema/backups')||[];
+  $('bkps').innerHTML=b.map(x=>`<tr><td>${esc(x.nome)}</td><td>${x.mb} MB</td><td><a href="/api/sistema/backups/${encodeURIComponent(x.nome)}">Baixar</a></td></tr>`).join('')||'<tr><td>Nenhum backup ainda.</td></tr>';
+}
+async function mkBackup(){if(await api('sistema/backups',{})){toast('Backup criado');ldUsers()}}
+async function addUser(){if(await api('usuarios',{login:$('uu').value,senha:$('us').value,perfil:$('up').value})){$('uu').value=$('us').value='';toast('Usuário criado');ldUsers()}}
+
+/* Atualiza sozinho para refletir o que outros usuários fazem */
+setInterval(()=>{if(!me)return;if(cur==='operacoes')listaOps();if(cur==='rastreio')ldFrota();if(cur==='painel')ldPainel()},15000);
+$('lp').addEventListener('keydown',e=>e.key==='Enter'&&entrar());
+(async()=>{ST=await api('status')||{};me=await api('me');show()})();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+</script>
+</body>
+</html>
