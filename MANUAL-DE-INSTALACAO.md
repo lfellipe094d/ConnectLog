@@ -82,10 +82,10 @@ Pastas criadas automaticamente: `dados/` (banco e chave de login), `dist-servido
 
 ## 4. Configurar o sistema (primeiro acesso da empresa)
 
-1. **Base da operação:** no `.env`, informe `DEPOSITO_LAT` e `DEPOSITO_LNG` (coordenadas da garagem/base). É o ponto de partida das rotas e do alerta de desvio.
+1. **Base da operação:** em **Configurações** (ou no `.env`, como padrão inicial), informe as coordenadas da garagem/base; há botão para buscar pelo endereço. É o ponto de partida das rotas e do alerta de desvio.
 2. **Cadastros:** aba Cadastros. Cadastre transportadoras, clientes (use *Buscar coordenadas* para preencher latitude e longitude), veículos (placa, capacidade em kg, vencimento do documento) e motoristas (CNH e validade).
-3. **Usuários:** aba Usuários (só administrador). Perfis: *admin* (tudo), *operador* (cadastros, operações, rastreamento e rotas) e *financeiro* (painel e financeiro).
-4. **Regras de rastreamento (opcional):** `LIMITE_VELOCIDADE` (km/h), `DESVIO_KM` (distância máxima da rota prevista) e `PARADA_MIN` (minutos parado para contar como parada).
+3. **Equipe:** módulo Equipe (só administrador). Perfis: *administrador* (tudo), *operador* (cadastros, operações, rastreamento e rotas), *financeiro* (financeiro, a receber, relatórios e consulta de operações) e *motorista* (só **Minhas entregas**; vincule o usuário a um motorista cadastrado).
+4. **Regras de rastreamento:** em **Configurações**: limite de velocidade (km/h), desvio máximo da rota (km) e minutos parado para contar como parada. Valem na hora, sem reiniciar.
 5. O sistema bloqueia o início de uma operação com CNH vencida, veículo em manutenção, motorista ou veículo já em rota com outro, ou carga acima da capacidade.
 
 ---
@@ -136,7 +136,7 @@ No PC servidor com Python instalado: `scripts\instalar.bat` e depois `scripts\in
 
 ## 7. Rastreamento: GPS, HTTPS e rastreadores
 
-- **GPS do celular/tablet:** na aba Rastreamento, escolha o veículo e use *Iniciar compartilhamento*. O navegador só libera a localização em `https://` ou `localhost`; em `http://192.168...` **não envia GPS**. Use túnel com HTTPS (Cloudflare Tunnel, Tailscale) ou hospede na nuvem (formato B). Nada é enviado antes de o motorista iniciar.
+- **GPS do celular/tablet:** o motorista abre **Minhas entregas** e toca em *Compartilhar minha localização* (só envia a posição do veículo das próprias entregas). O navegador só libera a localização em `https://` ou `localhost`; em `http://192.168...` **não envia GPS**. Use túnel com HTTPS (Cloudflare Tunnel, Tailscale) ou hospede na nuvem (formato B). Nada é enviado antes de o motorista iniciar.
 - **Segundo plano:** o navegador pára de enviar posição quando a tela apaga ou o app vai para segundo plano. Para rastreio contínuo de verdade, use um **rastreador veicular** ou, no futuro, um app Android nativo.
 - **Rastreadores GPS:** enviam `POST /api/rastreio/posicao` com o cabeçalho `X-Device-Key` (defina `DEVICE_KEY` no `.env`) e o JSON `{"veiculo_id":1,"lat":-23.5,"lng":-46.6,"velocidade":42,"ts":"2026-12-06T10:00:00-03:00"}`. Muitos rastreadores exigem um pequeno serviço que traduza o protocolo deles para esse formato.
 - **Alertas:** excesso de velocidade e desvio de rota (comparado à linha reta entre a base e a parada, por isso estradas muito sinuosas pedem um `DESVIO_KM` maior).
@@ -253,7 +253,7 @@ Sem `SUPORTE_TOKEN` configurado essa rota não existe, então **defina o token n
 - **Rotas:** escolha a data e o motorista; o sistema ordena as paradas pela mais próxima a partir da base e gera o link do Google Maps. A distância mostrada é em linha reta.
 - **Rastreamento:** mapa da frota, trajeto por dia (distância, velocidade máxima e paradas) e alertas.
 - **Financeiro:** lance despesas (combustível, manutenção, pedágio, salário, seguro, outros). A receita vem do frete das operações concluídas. Resultado por mês e por veículo.
-- **Backups:** aba Usuários. Um backup é gerado por dia (guarda os 30 últimos) e dá para gerar e baixar na hora.
+- **A receber:** o financeiro dá baixa nos fretes de operações concluídas. **Relatórios** exporta CSV. **Backups:** módulo Configurações. Um backup é gerado por dia (guarda os 30 últimos) e dá para gerar e baixar na hora.
 
 ---
 

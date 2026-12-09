@@ -10,7 +10,23 @@ Produto da linha Connect, na mesma arquitetura do ConnectFood/ConnectGlass: serv
 - **Gestão de entregas:** fluxo pendente → em rota → concluída/cancelada, com validações (CNH, manutenção, capacidade, veículo/motorista em uso).
 - **Gestão de frota e de motoristas:** status do veículo automático, vencimento de documento do veículo e da CNH (painel avisa 30 dias antes).
 - **Financeiro logístico:** despesas por tipo e veículo, receita dos fretes concluídos, lucro por mês e por veículo.
-- **Usuários e perfis** (admin, operador, financeiro), vários logins simultâneos, backup diário automático, PWA instalável.
+- **Usuários e perfis** (administrador, operador, financeiro e motorista), vários logins simultâneos, backup diário automático, PWA instalável.
+
+## Interface (mesmo padrão do ConnectFood e do ConnectGlass)
+
+Barra superior com **busca rápida (Ctrl+K)**, **sino de avisos** e tema claro/escuro; menu flutuante (lateral no computador, inferior no celular) com atalhos **Alt+1…9**; **Visão geral** com saudação, atalhos, indicadores clicáveis, gráfico dos últimos 7 dias e bloco de notas; tabelas que viram cartões no celular; acessibilidade por teclado e leitor de tela.
+
+| Módulo | Quem usa | Para quê |
+|---|---|---|
+| Visão geral | admin, operador, financeiro | Indicadores, vencimentos e alertas |
+| Nova operação / Operações | admin, operador (financeiro só consulta) | Coletas e entregas, status, histórico, documento |
+| Rotas | admin, operador | Ordem das paradas e link do Google Maps |
+| Rastreamento | admin, operador | Mapa da frota, trajeto, paradas, alertas |
+| Clientes, Frota, Motoristas | admin, operador (clientes: também financeiro) | Cadastros, incluindo transportadoras |
+| Financeiro, A receber | admin, financeiro | Despesas, lucro e baixa de fretes |
+| Relatórios, Calculadoras | admin, operador, financeiro | Resultados por período (CSV) e custo/frete da viagem |
+| **Minhas entregas** | motorista | Só as próprias entregas, iniciar/concluir, mapa e compartilhar localização |
+| Equipe, Configurações | admin | Usuários, base da operação, regras de rastreamento e backups |
 
 ## Estrutura
 
@@ -30,12 +46,12 @@ Produto da linha Connect, na mesma arquitetura do ConnectFood/ConnectGlass: serv
 
 ## Escopo desta versão (leia antes de vender)
 
-Esta é a **primeira versão** do ConnectLog. Testei o servidor com `servidor/testar_servidor.py` (cadastros, operações, validações, rastreamento, alertas, financeiro, suporte do Central, backups); **não testei** a geração dos `.exe`/instaladores, o Electron, o Central e o Gateway com este servidor, nem a interface num navegador. Teste o fluxo completo num computador antes de instalar em cliente.
+Esta é a **primeira versão** do ConnectLog. Testes que acompanham o pacote: `servidor/testar_servidor.py` (regras, permissões, rastreamento, financeiro, suporte do Central, backups) e `servidor/testar_interface.py` (navegador real com Playwright: primeiro acesso, cadastros, operação do início ao fim, perfis, busca, tema, celular). Ambos passaram, sem erros no console. **Não foram testados** a geração dos `.exe`/instaladores, o Electron e o Central com este servidor, nem o GPS real do celular (exige https), nem o servidor Waitress (os testes usam o servidor do Flask). Teste o fluxo completo num computador antes de instalar em cliente.
 
 Ainda não existe:
 - **CT-e/MDF-e** (o documento emitido é interno), integração fiscal e com SEFAZ.
 - **Roteirização por estradas** (a rota é por proximidade em linha reta) e o desvio de rota usa a linha reta base→parada.
 - **Tradutor de protocolos de rastreadores** (cada modelo fala um protocolo; é preciso um serviço intermediário) e app Android nativo para GPS contínuo.
-- Manutenção preventiva por km, cobrança/faturas, comprovante de entrega com foto/assinatura, auditoria detalhada e licença assinada para o formato A.
+- Manutenção preventiva por km, emissão de faturas, comprovante de entrega com foto/assinatura, auditoria detalhada e licença assinada para o formato A.
 
 O Central e o Gateway foram reaproveitados do ConnectFood apenas com troca de marca; o contrato com o servidor (`/saude`, `/api/v1/suporte/*`, ping do agente) foi implementado e testado no servidor, mas o Central em si não foi executado aqui.

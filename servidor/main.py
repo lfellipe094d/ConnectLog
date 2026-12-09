@@ -50,8 +50,9 @@ LIMITE_VEL = float(os.environ.get("LIMITE_VELOCIDADE", 80))   # km/h
 DESVIO_KM = float(os.environ.get("DESVIO_KM", 5))             # distância máx. do corredor da rota
 PARADA_MIN = float(os.environ.get("PARADA_MIN", 10))          # minutos parado para contar como parada
 DEVICE_KEY = os.environ.get("DEVICE_KEY", "")                 # chave dos rastreadores GPS
+PADROES = {'deposito_lat': DEPOSITO[0], 'deposito_lng': DEPOSITO[1], 'limite_vel': LIMITE_VEL, 'desvio_km': DESVIO_KM, 'parada_min': PARADA_MIN}
 FMT = "%Y-%m-%d %H:%M:%S"
-PERFIS = ("admin", "operador", "financeiro")
+PERFIS = ("admin", "operador", "financeiro", "motorista")
 DESPESAS = ("combustivel", "manutencao", "pedagio", "salario", "seguro", "outros")
 
 # Cadastros genéricos (colunas fixas = seguro contra SQL injection). A 1ª coluna é obrigatória.
@@ -98,6 +99,10 @@ def init_db():
     c = sqlite3.connect(DB)
     c.execute("PRAGMA journal_mode=WAL")  # leituras e escritas simultâneas
     c.executescript(SCHEMA)
+    for t, col, tipo in (("usuarios", "nome", "TEXT"), ("usuarios", "motorista_id", "INT"),
+                         ("operacoes", "pago", "INT DEFAULT 0"), ("operacoes", "data_pagamento", "TEXT")):
+        if col not in {r[1] for r in c.execute(f"PRAGMA table_info({t})")}:
+            c.execute(f"ALTER TABLE {t} ADD COLUMN {col} {tipo}")
     c.commit(); c.close()
 
 def erro(msg, code=400):
@@ -120,6 +125,17 @@ def auth(*perfis):
 def suspenso():
     r = db().execute("SELECT valor FROM config WHERE chave='suspenso'").fetchone()
     return bool(r and r[0] == "1")
+
+def cfg(k):
+    """Configuração editável na tela (tabela config); se não houver, vale o padrão do .env."""
+    r = db().execute("SELECT valor FROM config WHERE chave=?", (k,)).fetchone()
+    try:
+        return float(r[0]) if r else PADROES[k]
+    except (TypeError, ValueError):
+        return PADROES[k]
+
+def deposito():
+    return (cfg('deposito_lat'), cfg('deposito_lng'))
 
 def rows(q, p=()):
     return [dict(r) for r in db().execute(q, p).fetchall()]
@@ -160,7 +176,8 @@ def dist_segmento(p, a, b):
 
 # ---------- Autenticação e usuários ----------
 def info():
-    return dict(login=session["login"], perfil=session["perfil"], deposito=DEPOSITO, limite=LIMITE_VEL)
+    return dict(login=session["login"], nome=session.get("nome") or session["login"], perfil=session["perfil"],
+                motorista_id=session.get("motorista_id"), deposito=deposito(), limite=cfg('limite_vel'))
 
 @app.get("/api/status")
 def status_sistema():
@@ -179,9 +196,10 @@ def primeiro_acesso():
     if d.execute("SELECT 1 FROM usuarios").fetchone():
         d.rollback()
         return erro("O sistema já foi configurado", 409)
-    uid = inserir("usuarios", dict(login=login_, senha=generate_password_hash(senha), perfil="admin"))
+    nome = (j.get("nome") or "").strip() or login_
+    uid = inserir("usuarios", dict(login=login_, senha=generate_password_hash(senha), perfil="admin", nome=nome))
     d.commit()
-    session.update(uid=uid, login=login_, perfil="admin")
+    session.update(uid=uid, login=login_, perfil="admin", nome=nome)
     return jsonify(info())
 
 @app.post("/api/login")
@@ -192,7 +210,7 @@ def login():
     u = db().execute("SELECT * FROM usuarios WHERE login=?", (j.get("login"),)).fetchone()
     if not u or not check_password_hash(u["senha"], j.get("senha", "")):
         return erro("Login ou senha inválidos", 401)
-    session.update(uid=u["id"], login=u["login"], perfil=u["perfil"])
+    session.update(uid=u["id"], login=u["login"], perfil=u["perfil"], nome=u["nome"] or u["login"], motorista_id=u["motorista_id"])
     return jsonify(info())
 
 @app.post("/api/logout")
@@ -208,24 +226,52 @@ def me():
 @app.get("/api/usuarios")
 @auth("admin")
 def usuarios():
-    return jsonify(rows("SELECT id,login,perfil FROM usuarios ORDER BY login"))
+    return jsonify(rows("""SELECT u.id,u.login,u.nome,u.perfil,u.motorista_id,m.nome motorista FROM usuarios u
+        LEFT JOIN motoristas m ON m.id=u.motorista_id ORDER BY u.login"""))
 
 @app.post("/api/usuarios")
 @auth("admin")
 def novo_usuario():
     j = request.json or {}
-    if not j.get("login") or len(j.get("senha", "")) < 6 or j.get("perfil") not in PERFIS:
-        return erro("Informe login, senha (mín. 6 caracteres) e perfil válido")
+    login_, mid = (j.get("login") or "").strip().lower(), vazio(j.get("motorista_id"))
+    if not re.fullmatch(r"[a-z0-9._-]{3,30}", login_) or len(j.get("senha", "")) < 6 or j.get("perfil") not in PERFIS:
+        return erro("Informe login (3 a 30 letras/números), senha (mín. 6 caracteres) e perfil válido")
+    if j["perfil"] == "motorista" and not db().execute("SELECT 1 FROM motoristas WHERE id=?", (mid,)).fetchone():
+        return erro("Para o perfil motorista, escolha o motorista cadastrado")
     try:
-        inserir("usuarios", dict(login=j["login"], senha=generate_password_hash(j["senha"]), perfil=j["perfil"]))
+        inserir("usuarios", dict(login=login_, senha=generate_password_hash(j["senha"]), perfil=j["perfil"],
+                                 nome=vazio(j.get("nome")), motorista_id=mid if j["perfil"] == "motorista" else None))
         db().commit()
     except sqlite3.IntegrityError:
         return erro("Login já existe", 409)
     return jsonify(ok=True)
 
+@app.post("/api/usuarios/<int:uid>/senha")
+@auth("admin")
+def redefinir_senha(uid):
+    nova = (request.json or {}).get("nova", "")
+    if len(nova) < 6:
+        return erro("A senha precisa ter no mínimo 6 caracteres")
+    cur = db().execute("UPDATE usuarios SET senha=? WHERE id=?", (generate_password_hash(nova), uid))
+    db().commit()
+    return jsonify(ok=True) if cur.rowcount else erro("Usuário não encontrado", 404)
+
+@app.post("/api/minha-senha")
+@auth()
+def minha_senha():
+    j = request.json or {}
+    u = db().execute("SELECT * FROM usuarios WHERE id=?", (session["uid"],)).fetchone()
+    if not check_password_hash(u["senha"], j.get("atual", "")):
+        return erro("Senha atual incorreta", 403)
+    if len(j.get("nova", "")) < 6:
+        return erro("A nova senha precisa ter no mínimo 6 caracteres")
+    db().execute("UPDATE usuarios SET senha=? WHERE id=?", (generate_password_hash(j["nova"]), u["id"]))
+    db().commit()
+    return jsonify(ok=True)
+
 # ---------- Cadastros: transportadoras, clientes, veículos, motoristas ----------
 @app.get("/api/cad/<ent>")
-@auth()
+@auth("admin", "operador", "financeiro")
 def listar(ent):
     if ent not in ENT:
         return erro("Cadastro inválido", 404)
@@ -271,7 +317,7 @@ def editar(ent, rid):
     return jsonify(ok=True)
 
 @app.get("/api/geocode")
-@auth()
+@auth("admin", "operador", "financeiro")
 def geocode():
     """Coordenadas pelo endereço (OpenStreetMap/Nominatim). Exige internet no servidor."""
     try:
@@ -287,7 +333,7 @@ def geocode():
     return jsonify(lat=float(d[0]["lat"]), lng=float(d[0]["lon"]))
 
 @app.get("/api/vencimentos")
-@auth()
+@auth("admin", "operador", "financeiro")
 def vencimentos():
     return jsonify(vencimentos_lista())
 
@@ -309,7 +355,9 @@ OPS_SQL = """SELECT o.*, c.nome cliente, v.placa, m.nome motorista FROM operacoe
 def operacoes():
     a = request.args
     return jsonify(rows(OPS_SQL + """ WHERE (?1 IS NULL OR o.data=?1) AND (?2 IS NULL OR o.tipo=?2) AND (?3 IS NULL OR o.status=?3)
-        ORDER BY o.data DESC, o.ordem, o.id DESC""", (a.get("data") or None, a.get("tipo") or None, a.get("status") or None)))
+        AND (?4 IS NULL OR o.data>=?4) AND (?5 IS NULL OR o.data<=?5) AND (?6 IS NULL OR o.motorista_id=?6)
+        ORDER BY o.data DESC, o.ordem, o.id DESC""", (a.get("data") or None, a.get("tipo") or None, a.get("status") or None,
+        a.get("de") or None, a.get("ate") or None, session.get("motorista_id") if session["perfil"] == "motorista" else None)))
 
 @app.post("/api/operacoes")
 @auth("admin", "operador")
@@ -356,13 +404,15 @@ def sync_veiculo(vid):
     db().execute("UPDATE veiculos SET status=? WHERE id=? AND status!='manutencao'", ("em_viagem" if ativo else "disponivel", vid))
 
 @app.post("/api/operacoes/<int:oid>/status")
-@auth("admin", "operador")
+@auth("admin", "operador", "motorista")
 def status_op(oid):
     j = request.json or {}
     novo, d = j.get("status"), db()
     o = d.execute("SELECT * FROM operacoes WHERE id=?", (oid,)).fetchone()
     if not o:
         return erro("Operação não encontrada", 404)
+    if session["perfil"] == "motorista" and (o["motorista_id"] != session.get("motorista_id") or novo not in ("em_rota", "concluida")):
+        return erro("Você só pode iniciar e concluir as suas próprias entregas", 403)
     if novo not in TRANS.get(o["status"], ()):
         return erro(f"Não é possível passar de {o['status']} para {novo}", 409)
     try:
@@ -378,8 +428,44 @@ def status_op(oid):
         return erro(str(e), 409)
     return jsonify(ok=True)
 
+@app.get("/api/config")
+@auth("admin")
+def ler_config():
+    return jsonify({k: cfg(k) for k in PADROES})
+
+@app.post("/api/config")
+@auth("admin")
+def gravar_config():
+    j, faixa = request.json or {}, {"deposito_lat": (-90, 90), "deposito_lng": (-180, 180), "limite_vel": (10, 200),
+                                    "desvio_km": (0.5, 100), "parada_min": (1, 240)}
+    for k, (lo, hi) in faixa.items():
+        if k in j:
+            try:
+                v = float(j[k])
+            except (TypeError, ValueError):
+                return erro(f"Valor inválido em {k}")
+            if not lo <= v <= hi:
+                return erro(f"{k} deve estar entre {lo:g} e {hi:g}")
+            db().execute("INSERT INTO config(chave,valor) VALUES(?,?) ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor", (k, str(v)))
+    db().commit()
+    return jsonify({k: cfg(k) for k in PADROES})
+
+@app.get("/api/receber")
+@auth("admin", "financeiro")
+def receber():
+    return jsonify(rows(OPS_SQL + " WHERE o.status='concluida' AND COALESCE(o.pago,0)=0 AND COALESCE(o.valor_frete,0)>0 ORDER BY o.data"))
+
+@app.post("/api/operacoes/<int:oid>/pagar")
+@auth("admin", "financeiro")
+def pagar(oid):
+    cur = db().execute("UPDATE operacoes SET pago=1, data_pagamento=? WHERE id=? AND status='concluida'", (hoje(), oid))
+    if cur.rowcount:
+        hist(oid, "concluida", "Frete recebido")
+    db().commit()
+    return jsonify(ok=True) if cur.rowcount else erro("Só é possível dar baixa em operação concluída", 409)
+
 @app.get("/api/operacoes/<int:oid>/historico")
-@auth()
+@auth("admin", "operador", "financeiro")
 def historico(oid):
     return jsonify(rows("SELECT * FROM operacao_hist WHERE operacao_id=? ORDER BY id", (oid,)))
 
@@ -413,7 +499,7 @@ def otimizar():
     es = rows(OPS_SQL + " WHERE o.data=? AND o.motorista_id=? AND o.status IN('pendente','em_rota')", (j["data"], j["motorista_id"]))
     com = [e for e in es if e["lat"] is not None and e["lng"] is not None]
     sem = [e for e in es if e["lat"] is None or e["lng"] is None]
-    atual, ordem, km = DEPOSITO, [], 0.0
+    atual, ordem, km = deposito(), [], 0.0
     while com:
         prox = min(com, key=lambda e: haversine(atual, (e["lat"], e["lng"])))
         com.remove(prox)
@@ -421,7 +507,7 @@ def otimizar():
         ordem.append(prox)
         atual = (prox["lat"], prox["lng"])
     if ordem:
-        km += haversine(atual, DEPOSITO)
+        km += haversine(atual, deposito())
     ordem += sem
     for n, e in enumerate(ordem, 1):
         e["ordem"] = n
@@ -430,7 +516,7 @@ def otimizar():
     ponto = lambda e: f'{e["lat"]},{e["lng"]}' if e["lat"] is not None else e["endereco"]
     link = None
     if ordem:
-        q = {"api": 1, "origin": f"{DEPOSITO[0]},{DEPOSITO[1]}", "destination": ponto(ordem[-1]), "travelmode": "driving"}
+        q = {"api": 1, "origin": f"{deposito()[0]},{deposito()[1]}", "destination": ponto(ordem[-1]), "travelmode": "driving"}
         if len(ordem) > 1:
             q["waypoints"] = "|".join(ponto(e) for e in ordem[:-1])
         link = "https://www.google.com/maps/dir/?" + urllib.parse.urlencode(q)
@@ -463,6 +549,10 @@ def posicao():
     v = db().execute("SELECT placa FROM veiculos WHERE id=?", (vid,)).fetchone()
     if not v:
         return erro("Veículo não encontrado", 404)
+    if session.get("perfil") == "motorista" and not db().execute(
+            "SELECT 1 FROM operacoes WHERE motorista_id=? AND veiculo_id=? AND status IN('pendente','em_rota')",
+            (session.get("motorista_id"), vid)).fetchone():
+        return erro("Você só pode enviar a posição do veículo das suas entregas", 403)
     ts = agora()
     if j.get("ts"):
         try:
@@ -471,24 +561,24 @@ def posicao():
         except ValueError:
             return erro("ts inválido (use formato ISO 8601)")
     db().execute("INSERT INTO posicoes(veiculo_id,lat,lng,velocidade,ts) VALUES(?,?,?,?,?)", (vid, lat, lng, vel, ts))
-    if vel > LIMITE_VEL:
-        alerta(vid, "excesso_velocidade", f"{v['placa']} a {vel:g} km/h (limite {LIMITE_VEL:g})", ts)
+    if vel > cfg('limite_vel'):
+        alerta(vid, "excesso_velocidade", f"{v['placa']} a {vel:g} km/h (limite {cfg('limite_vel'):g})", ts)
     ativas = rows("SELECT lat,lng FROM operacoes WHERE veiculo_id=? AND status='em_rota' AND lat IS NOT NULL AND lng IS NOT NULL", (vid,))
     if ativas:
-        dmin = min(dist_segmento((lat, lng), DEPOSITO, (o["lat"], o["lng"])) for o in ativas)
-        if dmin > DESVIO_KM:
-            alerta(vid, "desvio_rota", f"{v['placa']} a {dmin:.1f} km da rota prevista (limite {DESVIO_KM:g} km)", ts)
+        dmin = min(dist_segmento((lat, lng), deposito(), (o["lat"], o["lng"])) for o in ativas)
+        if dmin > cfg('desvio_km'):
+            alerta(vid, "desvio_rota", f"{v['placa']} a {dmin:.1f} km da rota prevista (limite {cfg('desvio_km'):g} km)", ts)
     db().commit()
     return jsonify(ok=True)
 
 @app.get("/api/rastreio/frota")
-@auth()
+@auth("admin", "operador", "financeiro")
 def frota():
     return jsonify(rows("""SELECT v.id, v.placa, v.modelo, v.status, p.lat, p.lng, p.velocidade, p.ts FROM veiculos v
         LEFT JOIN posicoes p ON p.id=(SELECT MAX(id) FROM posicoes WHERE veiculo_id=v.id) ORDER BY v.placa"""))
 
 @app.get("/api/rastreio/<int:vid>/trajeto")
-@auth()
+@auth("admin", "operador", "financeiro")
 def trajeto(vid):
     data = request.args.get("data") or hoje()
     pts = rows("SELECT lat,lng,velocidade,ts FROM posicoes WHERE veiculo_id=? AND substr(ts,1,10)=? ORDER BY ts, id", (vid, data))
@@ -496,7 +586,7 @@ def trajeto(vid):
 
     def fecha(a, b):
         mins = (dt.datetime.strptime(pts[b]["ts"], FMT) - dt.datetime.strptime(pts[a]["ts"], FMT)).total_seconds() / 60
-        if mins >= PARADA_MIN:
+        if mins >= cfg('parada_min'):
             paradas.append(dict(lat=pts[a]["lat"], lng=pts[a]["lng"], inicio=pts[a]["ts"], fim=pts[b]["ts"], minutos=round(mins)))
 
     for i, p in enumerate(pts):
@@ -513,7 +603,7 @@ def trajeto(vid):
                    vel_max=max((p["velocidade"] for p in pts), default=0))
 
 @app.get("/api/alertas")
-@auth()
+@auth("admin", "operador", "financeiro")
 def alertas():
     return jsonify(rows("SELECT a.*, v.placa FROM alertas a LEFT JOIN veiculos v ON v.id=a.veiculo_id ORDER BY a.id DESC LIMIT 30"))
 
@@ -553,18 +643,23 @@ def resumo():
         FROM veiculos v ORDER BY v.placa""", (mes,))
     for x in por_veiculo:
         x["lucro"] = x["receita"] - x["despesa"]
-    return jsonify(mes=mes, receita=receita, despesa=despesa, lucro=receita - despesa, por_tipo=por_tipo, por_veiculo=por_veiculo)
+    a_receber = db().execute("SELECT COALESCE(SUM(valor_frete),0) FROM operacoes WHERE status='concluida' AND COALESCE(pago,0)=0").fetchone()[0]
+    return jsonify(a_receber=a_receber, mes=mes, receita=receita, despesa=despesa, lucro=receita - despesa, por_tipo=por_tipo, por_veiculo=por_veiculo)
 
 # ---------- Painel ----------
 @app.get("/api/painel")
-@auth()
+@auth("admin", "operador", "financeiro")
 def painel():
     lim = (dt.datetime.now() - dt.timedelta(hours=24)).strftime(FMT)
     return jsonify(
         ops=rows("SELECT status, COUNT(*) n FROM operacoes WHERE data=? GROUP BY status", (hoje(),)),
         frota=rows("SELECT status, COUNT(*) n FROM veiculos GROUP BY status"),
         alertas=db().execute("SELECT COUNT(*) FROM alertas WHERE data>=?", (lim,)).fetchone()[0],
-        vencimentos=vencimentos_lista())
+        vencimentos=vencimentos_lista(),
+        por_dia=rows("SELECT data, COUNT(*) n, COALESCE(SUM(valor_frete),0) total FROM operacoes WHERE data>=? AND status!='cancelada' GROUP BY data",
+                     ((dt.date.today() - dt.timedelta(days=6)).isoformat(),)),
+        pendentes_total=db().execute("SELECT COUNT(*) FROM operacoes WHERE status='pendente'").fetchone()[0],
+        a_receber=db().execute("SELECT COUNT(*) FROM operacoes WHERE status='concluida' AND COALESCE(pago,0)=0 AND COALESCE(valor_frete,0)>0").fetchone()[0])
 
 # ---------- Saúde e suporte (usados pelo ConnectLog Central) ----------
 @app.get("/ir")

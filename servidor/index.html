@@ -1,366 +1,442 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ConnectLog</title>
-<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0b5cad"><link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eef2f6">
+<script>try{var h=document.documentElement,t=localStorage.getItem("cl-tema");h.dataset.theme=(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)?"dark":"light";h.dataset.dock=localStorage.getItem("cl-dock")==="closed"?"closed":"open"}catch(e){}</script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<title>ConnectLog | Transporte e Logística</title>
 <style>
-:root{--ink:#14202b;--bg:#f1f4f7;--card:#fff;--line:#d3dbe3;--acc:#0b5cad;--acc-ink:#fff;--warn:#c2410c;--ok:#15803d;--mut:#5d6b79}
-@media(prefers-color-scheme:dark){:root{--ink:#e6edf3;--bg:#0e1620;--card:#16212d;--line:#2b3a4a;--acc:#4da3ff;--acc-ink:#06182b;--warn:#fb923c;--ok:#4ade80;--mut:#8b9bab}}
-*{box-sizing:border-box}
-body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
-header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--card);border-bottom:2px solid var(--acc)}
-h1{font-size:18px;margin:0}h2{font-size:16px;margin:18px 0 8px}
-nav{display:flex;gap:4px;padding:8px 12px;overflow-x:auto}
-nav button{background:none;border:0;padding:8px 14px;color:var(--mut);font:inherit;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
-nav button.on{color:var(--ink);border-color:var(--acc);font-weight:600}
-main{padding:12px 16px;max-width:1040px;margin:auto}
-.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px;margin-bottom:12px}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
-.f{display:flex;flex-direction:column;flex:1 1 140px;font-size:12px;color:var(--mut);gap:2px}
-input,select,button{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);min-width:0}
-button{cursor:pointer}button.p{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
-button.s{padding:3px 8px;font-size:13px}
-.t{overflow-x:auto}table{width:100%;border-collapse:collapse}
-th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:top}
-th{color:var(--mut);font-weight:500}small{color:var(--mut)}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px}.kpi b{display:block;font-size:24px}.kpi span{color:var(--mut);font-size:13px}
-.badge{padding:2px 8px;border-radius:10px;border:1px solid var(--line);font-size:12px}
-.em_rota,.em_viagem{color:var(--acc);border-color:var(--acc)}.concluida,.disponivel{color:var(--ok);border-color:var(--ok)}.cancelada,.manutencao{color:var(--warn);border-color:var(--warn)}
-.bad{color:var(--warn);font-weight:600}
-#map{height:320px;border-radius:6px;border:1px solid var(--line);margin-bottom:12px}
-#msg{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:4px;display:none;max-width:90%;z-index:9999}
-#login{max-width:340px;margin:12vh auto;padding:0 16px}
-.hide{display:none!important}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+:root{color-scheme:light;--bg:#eef2f6;--grid:rgba(29,111,216,.07);--sf:#fcfdff;--sf2:#f1f5f9;--ink:#0f1b2a;--mut:#5f7186;--ln:#d5deea;--ac:#1d6fd8;--acs:#dbe9fb;--btn:#0f1b2a;--btnt:#fff;--ok:#0f8a52;--er:#d12f3a;--r:14px;--hi:rgba(255,255,255,.9);--sh:0 16px 34px -22px rgba(12,26,40,.45)}
+html[data-theme=dark]{color-scheme:dark;--bg:#0a121c;--grid:rgba(96,165,250,.05);--sf:#111c2a;--sf2:#172536;--ink:#e8f0fa;--mut:#8fa3b8;--ln:#25374b;--ac:#60a5fa;--acs:#16304f;--btn:#e8f0fa;--btnt:#0a121c;--hi:rgba(255,255,255,.05);--sh:0 18px 38px -22px #000}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;font:15px/1.5 Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:var(--ink);background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/32px 32px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/32px 32px;-webkit-font-smoothing:antialiased;transition:background-color .25s,color .25s}
+[hidden]{display:none!important}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:8px;top:-60px;background:var(--sf);color:var(--ink);border:1px solid var(--ln);border-radius:8px;padding:10px 14px;z-index:90}.skip:focus{top:8px}
+.app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+.banner{display:flex;align-items:center;gap:10px;padding:10px 16px;position:relative;z-index:15}.banner>span,.dica,.esc,.sc{display:none}
+h1{margin:0;font-size:.95rem;font-weight:700;letter-spacing:.02em;text-transform:uppercase;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tools{display:flex;gap:6px;align-items:center}
+.tools button,#bSenha,#bSom,#bInst{position:relative;min-height:38px;min-width:38px;padding:0 11px;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--sf);color:var(--ink);border:1px solid var(--ln);border-radius:12px;box-shadow:inset 0 1px 0 var(--hi);font-size:.84rem;font-weight:600}
+.tools button:hover,#bSenha:hover,#bSom:hover,#bInst:hover{border-color:var(--ac);color:var(--ac);transform:none}
+#bBusca{color:var(--mut)!important;min-width:min(15rem,38vw);justify-content:flex-start}#bBusca kbd{margin-left:auto}#bDock{display:none}
+#bAlr .bd{position:absolute;top:-6px;right:-6px;border:2px solid var(--bg)}
+kbd{font:600 .68rem ui-monospace,Consolas,monospace;background:var(--sf2);border:1px solid var(--ln);border-bottom-width:2px;border-radius:6px;padding:1px 6px;color:var(--mut)}
+main{flex:1;overflow:auto;padding:14px 28px 28px;scroll-behavior:smooth}#panel{max-width:1400px;margin:0 auto;animation:ent .3s ease}
+@keyframes ent{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+h2{margin:0 0 20px;font-size:1.7rem;font-weight:800;letter-spacing:-.035em}h2:focus{outline:none}
+h2::after{content:"";display:block;width:min(240px,55%);height:7px;margin-top:9px;background:repeating-linear-gradient(90deg,var(--ac) 0 1.5px,transparent 1.5px 8px),repeating-linear-gradient(90deg,var(--ac) 0 1.5px,transparent 1.5px 40px);background-size:100% 4px,100% 7px;background-repeat:no-repeat}
+h3{margin:4px 0 10px;font-size:.78rem;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.08em}
+.card{position:relative;background:var(--sf);border:1px solid var(--ln);border-radius:var(--r);box-shadow:inset 0 1px 0 var(--hi),var(--sh);padding:18px;margin-bottom:14px}
+.card::before,.card::after,.hero::before,.hero::after{content:"";position:absolute;width:13px;height:13px;border:0 solid var(--ac);pointer-events:none}
+.card::before,.hero::before{left:-1px;top:-1px;border-width:2px 0 0 2px;border-top-left-radius:var(--r)}.card::after,.hero::after{right:-1px;bottom:-1px;border-width:0 2px 2px 0;border-bottom-right-radius:var(--r)}
+label{display:flex;flex-direction:column;gap:5px;font-size:.78rem;font-weight:700;color:var(--mut);flex:1;min-width:9rem}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--sf2);min-height:42px;padding:6px 12px;border:1px solid var(--ln);border-bottom:2px solid var(--ln);border-radius:10px;transition:border-color .15s,background .15s}
+input[type=checkbox]{min-height:0;width:20px;height:20px;accent-color:var(--ac)}input[type=file]{padding:8px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ac);background:var(--sf)}:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+button{font:inherit;font-weight:700;min-height:42px;padding:6px 18px;cursor:pointer;color:var(--btnt);background:var(--btn);border:1px solid var(--btn);border-radius:11px;box-shadow:0 3px 0 var(--ac);transition:transform .1s,box-shadow .1s,background .15s}
+button:hover{transform:translateY(-1px);box-shadow:0 4px 0 var(--ac)}button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ac)}
+button.sec{background:var(--sf);color:var(--ink);border-color:var(--ln);box-shadow:0 3px 0 var(--ln)}button.sec:hover{border-color:var(--ac);box-shadow:0 4px 0 var(--ac);color:var(--ac)}
+button.del{background:var(--sf);color:var(--er);border-color:color-mix(in srgb,var(--er) 45%,var(--ln));box-shadow:0 3px 0 color-mix(in srgb,var(--er) 35%,transparent)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px}.chk{flex-direction:row;align-items:center;gap:8px;font-size:.95rem;font-weight:500;color:var(--ink)}
+details>summary{cursor:pointer;font-weight:700}.wrap{overflow-x:auto;padding:0}.wrap>p{padding:16px;margin:0}
+table{width:100%;border-collapse:collapse;font-size:.9rem}caption{text-align:left;font-weight:800;padding:16px 18px 8px}
+th{text-align:left;padding:10px 16px;font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);background:var(--sf2);border-bottom:1px solid var(--ln)}
+td{padding:12px 16px;border-bottom:1px dashed var(--ln)}tbody tr:last-child td{border-bottom:0}tbody tr:hover td{background:var(--sf2)}
+.mut{color:var(--mut)}a{color:var(--ac);font-weight:700}.num{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;font-size:.7rem;font-weight:800;background:var(--acs);color:var(--ac);border-radius:6px;padding:3px 10px;vertical-align:middle;letter-spacing:.03em}
+.bd{background:var(--er);color:#fff;border-radius:99px;padding:0 7px;font-size:.68rem;font-weight:800;min-width:19px;text-align:center}
+.track{display:flex;gap:4px;margin:8px 0}.track i{flex:1;height:6px;border-radius:2px;background:var(--ln)}.track i.f{background:var(--ac)}
+.pipe{list-style:none;padding:0;margin:0 0 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:12px}
+.pipe li>*{width:100%;height:100%;min-height:5.4rem;display:block;text-align:left;padding:16px;border:1px solid var(--ln);border-radius:var(--r);background:var(--sf);color:var(--ink);box-shadow:inset 0 1px 0 var(--hi),var(--sh);font-weight:600}
+.pipe li>button:hover{border-color:var(--ac);transform:translateY(-2px)}.pipe b,.kv b,.mono{font-family:ui-monospace,"SF Mono",Consolas,monospace;letter-spacing:-.04em}.pipe b{display:block;font-size:2rem;line-height:1.1;font-weight:800;color:var(--ac);margin-bottom:2px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:12px;margin-bottom:14px}
+.kv>div{background:var(--sf);border:1px solid var(--ln);border-left:3px solid var(--ac);border-radius:var(--r);padding:14px 16px;box-shadow:inset 0 1px 0 var(--hi),var(--sh);color:var(--mut);font-size:.76rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}.kv b{display:block;font-size:1.45rem;color:var(--ink);font-weight:800;text-transform:none}
+.alert{grid-column:1/-1;background:color-mix(in srgb,var(--er) 12%,var(--sf));color:var(--er);border:1px solid color-mix(in srgb,var(--er) 35%,transparent);padding:12px 14px;font-weight:700;border-radius:12px}
+.box{background:var(--acs);border:1px solid var(--ac);padding:12px 14px;margin:8px 0 14px;border-radius:12px}
+.btnlink{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-weight:700;border-radius:11px;background:var(--btn);color:var(--btnt);box-shadow:0 3px 0 var(--ac);min-height:42px;padding:6px 18px}
+.grande{min-height:64px!important;font-size:1.15rem!important;flex:1 1 14rem}.gigante{font-size:2.4rem!important}
+#toast{position:fixed;left:50%;bottom:5rem;transform:translateX(-50%);max-width:92%;padding:12px 18px;color:#fff;border-radius:12px;z-index:80;font-weight:700;box-shadow:0 14px 40px rgba(0,0,0,.4)}
+.sil{width:40px;height:40px;object-fit:contain;background:#fff;border:1px solid var(--ln);border-radius:8px;padding:2px;flex:0 0 auto}
+.sil.vazio{display:inline-flex;align-items:center;justify-content:center;color:var(--mut);font-size:1.2rem}.pn{display:flex;align-items:center;gap:10px;text-align:left}
+.idg{display:grid;grid-template-columns:minmax(0,260px) 1fr;gap:18px;align-items:start}.idimg{width:100%;max-height:260px;object-fit:contain;border-radius:12px;background:var(--sf2)}
+.idsw{height:44px;border-radius:10px;border:1px solid var(--ln);margin:4px 0}.idbar{display:grid;grid-template-columns:5.5rem 1fr 3rem;gap:8px;align-items:center;margin:6px 0}
+.idbar i{height:10px;border-radius:3px;background:linear-gradient(90deg,var(--ac) var(--w),var(--ln) var(--w))}.idbar b{text-align:right}
+form[data-f=login] .row>label,form[data-f=first] .row>label{flex:1 1 100%!important;min-width:0}
+.pw{display:flex;gap:8px;width:100%}.pw input{flex:1;min-width:0}.pw button{flex:0 0 auto;min-width:6.2rem;padding:6px 14px}
+.chip{display:inline-block;background:var(--acs);color:var(--ac);border-radius:6px;padding:1px 10px;font-size:.78rem;font-weight:700;margin:2px 4px 2px 0}
+.hero{position:relative;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;padding:22px 24px;margin-bottom:16px;border-radius:var(--r);background:var(--sf);border:1px solid var(--ln);box-shadow:inset 0 1px 0 var(--hi),var(--sh);overflow:hidden}
+.hero>*{position:relative}.hero h2{margin:0}.hero h2::after{display:none}.hero p{margin:4px 0 0;color:var(--mut)}.qa{display:flex;gap:8px;flex-wrap:wrap}
+.hero i.gl{position:absolute;right:-30px;top:-40px;width:200px;height:260px;transform:rotate(24deg);background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--ac) 22%,transparent) 45%,transparent 46%,transparent 52%,color-mix(in srgb,var(--ac) 12%,transparent) 53%,transparent);pointer-events:none}
+.duo{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:14px}.duo>.card{margin:0}
+.bars{display:flex;gap:10px;align-items:flex-end;height:150px}.bar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;font-size:.7rem;color:var(--mut);font-weight:700}
+.bar i{width:100%;min-height:3px;border-radius:5px 5px 2px 2px;background:linear-gradient(var(--ac),color-mix(in srgb,var(--ac) 35%,transparent))}.bar b{color:var(--ink);font-family:ui-monospace,Consolas,monospace}
+#notas{width:100%;min-height:150px;resize:vertical;background:repeating-linear-gradient(var(--sf2) 0 27px,var(--ln) 27px 28px);line-height:28px;padding-top:0}
+body.bordo{font-size:18px}body.bordo button,body.bordo input,body.bordo select{min-height:60px;font-size:1.15rem}
+#pal{position:fixed;inset:0;z-index:70;display:flex;justify-content:center;align-items:flex-start;padding:12vh 12px 0;background:rgba(3,8,8,.6);backdrop-filter:blur(4px)}
+#pal>div{width:min(38rem,100%);background:var(--sf);border:1px solid var(--ln);border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.5);overflow:hidden}
+#pal input{width:100%;border:0;border-bottom:1px solid var(--ln);border-radius:0;min-height:54px;font-size:1.05rem;background:transparent}
+#pal ul{list-style:none;margin:0;padding:6px;max-height:50vh;overflow:auto}#pal li{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;cursor:pointer}#pal li small{margin-left:auto;color:var(--mut)}#pal li.on{background:var(--acs);color:var(--ac)}
+#alr{position:fixed;right:16px;top:58px;z-index:60;width:min(23rem,calc(100vw - 24px));background:var(--sf);border:1px solid var(--ln);border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.4);padding:8px}
+#alr button{width:100%;display:flex;gap:10px;text-align:left;align-items:flex-start;background:transparent;color:var(--ink);border:0;box-shadow:none;border-radius:10px;font-weight:600}#alr button:hover{background:var(--acs);transform:none}#alr small{display:block;color:var(--mut);font-weight:500}#alr p{margin:10px;color:var(--mut)}
+/* menu: barra flutuante embaixo (celular/tablet) */
+#nav{order:3;display:flex;margin:0 10px calc(8px + env(safe-area-inset-bottom));background:var(--sf);border:1px solid var(--ln);border-radius:20px;box-shadow:var(--sh);z-index:20}
+#tabs{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x proximity;padding:2px}
+#tabs button,#bOut{flex:0 0 auto;min-width:4.4rem;min-height:0;display:flex;flex-direction:column;align-items:center;padding:6px 4px 5px;background:transparent;color:var(--mut);border:0;border-radius:14px;font-weight:700;box-shadow:none;scroll-snap-align:start}
+#tabs button:hover,#bOut:hover{background:var(--acs);color:var(--ac);transform:none;box-shadow:none}#tabs button[aria-selected=true]{color:var(--ac);background:var(--acs)}
+.ic{font-size:1.35rem;line-height:1.6}.lb{font-size:.68rem;white-space:nowrap}
+.sbar{order:2;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 14px;color:var(--mut);font-size:.76rem}.sbar b,#clk{display:none}.sbar button{min-height:28px;padding:0 10px;font-size:.76rem}
+@media(min-width:1024px) and (hover:hover){
+ #bDock{display:inline-flex}#clk{display:inline}
+ #nav{position:fixed;left:14px;top:66px;bottom:44px;width:60px;margin:0;padding:10px 7px;flex-direction:column;overflow:hidden auto;transition:width .24s cubic-bezier(.2,.8,.2,1),transform .28s,opacity .2s,visibility .28s;scrollbar-width:none}
+ #nav:hover,#nav:focus-within{width:232px}
+ #nav::before{content:"";flex:0 0 auto;align-self:flex-start;width:30px;height:30px;margin:2px 5px 12px;background:var(--ac);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%,50% 50%,25% 25%,75% 75%,50% 50%);opacity:.9}
+ html[data-dock=closed] #nav{transform:translateX(-130%);opacity:0;visibility:hidden}
+ html:not([data-dock=closed]) main{padding-left:98px}
+ #tabs{flex-direction:column;flex:1;overflow:visible;gap:3px;padding:0}
+ #tabs button,#bOut{flex-direction:row;gap:12px;width:100%;min-height:42px;padding:0 11px;font-weight:600;overflow:hidden}
+ #tabs button[aria-selected=true]{background:var(--acs);color:var(--ac);box-shadow:inset 3px 0 0 var(--ac)}
+ .ic{font-size:1.1rem;line-height:1;width:1.6rem;text-align:center;flex:0 0 1.6rem}.lb{flex:1;font-size:.9rem;display:flex;justify-content:space-between;align-items:center;opacity:0;transition:opacity .15s}
+ #nav:hover .lb,#nav:focus-within .lb{opacity:1}#toast{bottom:2.8rem}}
+@media(max-width:900px){.duo{grid-template-columns:1fr}}
+@media(max-width:640px){
+ main{padding:6px 12px 14px}.card{padding:14px}input,select,button{font-size:16px;min-height:48px}.idg{grid-template-columns:1fr}#bBusca span,#bBusca kbd{display:none}#bBusca{min-width:38px}
+ .row>button,.row>a,.row>.btnlink{flex:1 1 100%!important;max-width:none!important}
+ .row>label{flex:1 1 calc(50% - 8px)!important;min-width:0!important;max-width:none!important}.row>label[style*="flex:2"]{flex-basis:100%!important}label[style]{max-width:none!important}
+ .sbar button{min-height:32px}
+ #panel table,#panel tbody,#panel tr,#panel td{display:block;width:100%}#panel thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+ #panel tr{border:1px solid var(--ln);border-radius:12px;margin:0 0 10px;padding:6px 12px;background:var(--sf)}
+ #panel td{border:0;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px;padding:6px 0;text-align:right}
+ #panel td::before{content:attr(data-l);font-weight:600;color:var(--mut);text-align:left;flex:0 0 38%}#panel td[colspan]::before,#panel td:not([data-l])::before{content:none}
+ #panel .wrap{background:transparent;border:0;box-shadow:none}#panel .wrap::before,#panel .wrap::after{display:none}}
+@media(max-width:380px){.ic{font-size:1.2rem}#tabs button,#bOut{min-width:4rem}}
+.cg-truck{position:relative;width:38px;height:38px}.cg-truck span{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:#64748b;border:3px solid #fff;box-shadow:0 3px 10px #0006;font-size:18px}.cg-truck.on span{background:#1d6fd8;animation:pulso 2s infinite}.cg-truck.ex span{background:#d12f3a}.cg-truck b{position:absolute;left:50%;top:42px;transform:translateX(-50%);white-space:nowrap;font:700 11px system-ui;background:#0f1b2a;color:#fff;padding:1px 7px;border-radius:6px}
+@keyframes pulso{0%{box-shadow:0 0 0 0 rgba(29,111,216,.55)}100%{box-shadow:0 0 0 14px transparent}}
+.tools #bRast{color:var(--er);border-color:var(--er)}html[data-theme=dark] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.9)}
+@media print{#nav,.banner,.sbar,#pal,#alr{display:none!important}main{overflow:visible;padding:0!important}}
+.mesas{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));gap:12px}.mesas button{min-height:92px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left;background:var(--sf);color:var(--ink);border:1px solid var(--ln);box-shadow:inset 0 1px 0 var(--hi),var(--sh);font-weight:600}.mesas button b{font-size:1.05rem}.mesas small{color:var(--mut);font-weight:600;line-height:1.35}
+.mesas .oc{border-color:var(--ac);background:var(--acs)}.mesas .ct{border-color:var(--er);background:color-mix(in srgb,var(--er) 12%,var(--sf))}.mesas .on{outline:3px solid var(--ac);outline-offset:2px}
+
+.mini{min-height:34px!important;padding:2px 12px!important;font-size:.82rem;box-shadow:0 2px 0 var(--ln)!important}.mini:not(.sec){box-shadow:0 2px 0 var(--ac)!important}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,var(--sf));color:var(--ok)}.pill.er{background:color-mix(in srgb,var(--er) 14%,var(--sf));color:var(--er)}.pill.n{background:var(--sf2);color:var(--mut)}
+.bad{color:var(--er);font-weight:700}h3+.card,h3+.wrap{margin-top:0}details.card>summary{outline-offset:4px}
+body.bordo .tools #bBusca{display:none}
 </style>
 </head>
 <body>
-<div id="login" class="hide">
-  <div class="card"><h1>ConnectLog</h1><h2 id="lt">Entrar</h2>
-    <div class="row"><label class="f">Usuário<input id="lu" autocomplete="username"></label>
-    <label class="f">Senha<input id="lp" type="password" autocomplete="current-password"></label></div>
-    <p><button class="p" id="lb" onclick="entrar()">Entrar</button></p></div>
+<a class="skip" href="#main">Pular para o conteúdo</a>
+<div class="app">
+<header class="banner"><span></span><h1>ConnectLog</h1><span class="esc">Pressione Esc para voltar ao Início</span></header>
+<nav id="nav" aria-label="Módulos do sistema"><div id="tabs" role="tablist" aria-label="Módulos"></div>
+<button id="bOut" data-act="logout" aria-keyshortcuts="Alt+Q" hidden><span class="ic" aria-hidden="true">🚪</span><span class="lb">Sair</span><span class="sc" aria-hidden="true">Alt+Q</span></button></nav>
+<div class="dica"></div>
+<main id="main" tabindex="-1"><div id="panel" role="tabpanel"></div></main>
+<footer class="sbar"><span id="who">Não conectado</span><b>ConnectLog · Transporte e Logística</b><span><button id="bSenha" data-act="minhasenha" hidden>Minha senha</button> <button id="bInst" hidden>Instalar app</button> <span id="clk" aria-hidden="true"></span></span></footer>
 </div>
-
-<div id="app" class="hide">
-  <header><h1>ConnectLog</h1><span><span id="who"></span> <button class="s" onclick="sair()">Sair</button></span></header>
-  <nav id="tabs"></nav>
-  <main>
-    <section id="t-painel">
-      <div class="kpis" id="cards"></div>
-      <h2>Vencimentos (CNH e documentos, próximos 30 dias)</h2>
-      <div class="card t"><table><thead><tr><th>Tipo</th><th>Item</th><th>Vencimento</th></tr></thead><tbody id="venc"></tbody></table></div>
-      <h2>Alertas recentes</h2>
-      <div class="card t"><table><thead><tr><th>Data</th><th>Veículo</th><th>Tipo</th><th>Detalhe</th></tr></thead><tbody id="alP"></tbody></table></div>
-    </section>
-
-    <section id="t-operacoes" class="hide">
-      <div class="card"><div class="row">
-        <label class="f">Tipo<select id="otp"><option value="entrega">Entrega</option><option value="coleta">Coleta</option></select></label>
-        <label class="f">Cliente<select id="ocl" onchange="pickCli()"></select></label>
-        <label class="f">Endereço<input id="oend"></label>
-        <label class="f">Latitude<input id="olat" type="number" step="any"></label>
-        <label class="f">Longitude<input id="olng" type="number" step="any"></label>
-        <button onclick="geo('oend','olat','olng')">Buscar coordenadas</button></div>
-        <div class="row" style="margin-top:8px">
-        <label class="f">Data<input id="odt" type="date"></label>
-        <label class="f">Veículo<select id="ove"></select></label>
-        <label class="f">Motorista<select id="omo"></select></label>
-        <label class="f">Carga<input id="oca"></label>
-        <label class="f">Peso (kg)<input id="ope" type="number" step="any"></label>
-        <label class="f">Valor do frete (R$)<input id="ovl" type="number" step="any"></label>
-        <button class="p" onclick="addOp()">Criar operação</button></div></div>
-      <div class="row"><label class="f">Data<input id="fdt" type="date" onchange="listaOps()"></label>
-        <label class="f">Status<select id="fst" onchange="listaOps()"><option value="">Todos</option><option value="pendente">Pendente</option><option value="em_rota">Em rota</option><option value="concluida">Concluída</option><option value="cancelada">Cancelada</option></select></label></div>
-      <div class="card t" style="margin-top:8px"><table><thead><tr><th>#</th><th>Tipo</th><th>Cliente / endereço</th><th>Data</th><th>Veículo / motorista</th><th>Carga</th><th>Frete</th><th>Status</th><th></th></tr></thead><tbody id="ops"></tbody></table></div>
-      <div class="card hide" id="histBox"></div>
-    </section>
-
-    <section id="t-rastreio" class="hide">
-      <div id="map"></div>
-      <div class="card"><div class="row">
-        <label class="f">Veículo<select id="rv"></select></label>
-        <label class="f">Dia<input id="rdia" type="date"></label>
-        <button class="p" onclick="verTrajeto()">Ver trajeto</button></div>
-        <p id="resTraj"></p>
-        <div class="t"><table><thead><tr><th>Parada</th><th>Início</th><th>Fim</th><th>Minutos</th></tr></thead><tbody id="paradas"></tbody></table></div></div>
-      <h2>Frota</h2>
-      <div class="card t"><table><thead><tr><th>Veículo</th><th>Status</th><th>Velocidade</th><th>Última posição</th></tr></thead><tbody id="frota"></tbody></table></div>
-      <h2>Alertas</h2>
-      <div class="card t"><table><thead><tr><th>Data</th><th>Veículo</th><th>Tipo</th><th>Detalhe</th></tr></thead><tbody id="alR"></tbody></table></div>
-      <div class="card"><b>Compartilhar a localização deste aparelho</b> <small>(escolha o veículo acima; precisa de https ou localhost; mantenha a tela aberta)</small>
-        <p class="row"><button id="btGps" class="p" onclick="gps()">Iniciar compartilhamento</button><span id="gpsSt"></span></p></div>
-      <div class="card"><b>Simular posição de GPS</b> <small>(para testes; rastreadores reais enviam para /api/rastreio/posicao)</small>
-        <div class="row"><label class="f">Latitude<input id="slat" type="number" step="any"></label>
-        <label class="f">Longitude<input id="slng" type="number" step="any"></label>
-        <label class="f">Velocidade (km/h)<input id="svel" type="number" step="any" value="0"></label>
-        <button onclick="simular()">Enviar posição</button></div></div>
-    </section>
-
-    <section id="t-rotas" class="hide">
-      <div class="card"><div class="row"><label class="f">Data<input id="rtd" type="date"></label>
-        <label class="f">Motorista<select id="rtm"></select></label><button class="p" onclick="otimizar()">Gerar rota</button></div></div>
-      <div class="card t" id="rotaBox">Escolha data e motorista.</div>
-    </section>
-
-    <section id="t-cadastros" class="hide">
-      <div class="row" id="pills" style="margin-bottom:8px"></div>
-      <div class="card"><div class="row" id="cadForm"></div></div>
-      <div class="card t"><table><thead id="cadHead"></thead><tbody id="cadBody"></tbody></table></div>
-    </section>
-
-    <section id="t-financeiro" class="hide">
-      <div class="row"><label class="f" style="max-width:200px">Mês<input id="fm" type="month" onchange="ldFin()"></label></div>
-      <div class="kpis" id="finCards" style="margin:8px 0"></div>
-      <div class="card"><b>Lançar despesa</b><div class="row">
-        <label class="f">Tipo<select id="dtp"></select></label><label class="f">Veículo<select id="dve"></select></label>
-        <label class="f">Valor (R$)<input id="dvl" type="number" step="any"></label><label class="f">Data<input id="ddt" type="date"></label>
-        <label class="f">Descrição<input id="dds"></label><button class="p" onclick="addDesp()">Lançar</button></div></div>
-      <h2>Por veículo</h2><div class="card t"><table><thead><tr><th>Veículo</th><th>Receita</th><th>Despesa</th><th>Lucro</th></tr></thead><tbody id="finV"></tbody></table></div>
-      <h2>Despesas por tipo</h2><div class="card t"><table><tbody id="finT"></tbody></table></div>
-      <h2>Lançamentos do mês</h2><div class="card t"><table><thead><tr><th>Data</th><th>Tipo</th><th>Veículo</th><th>Descrição</th><th>Valor</th></tr></thead><tbody id="finD"></tbody></table></div>
-    </section>
-
-    <section id="t-usuarios" class="hide">
-      <div class="card"><div class="row"><label class="f">Login<input id="uu"></label><label class="f">Senha (mín. 6)<input id="us" type="password"></label>
-        <label class="f">Perfil<select id="up"><option value="operador">Operador</option><option value="financeiro">Financeiro</option><option value="admin">Admin</option></select></label>
-        <button class="p" onclick="addUser()">Criar usuário</button></div></div>
-      <div class="card t"><table><tbody id="users"></tbody></table></div>
-      <h2>Backups</h2><div class="card"><button class="p" onclick="mkBackup()">Gerar backup agora</button> <small>O sistema também gera um por dia e guarda os 30 mais recentes.</small>
-        <div class="t"><table><tbody id="bkps"></tbody></table></div></div>
-    </section>
-  </main>
-</div>
-<div id="msg" role="status"></div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const $=id=>document.getElementById(id);
+'use strict';
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const hoje=()=>new Date().toLocaleDateString('sv-SE');
-const R=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const opt=(l,f,vz)=>(vz!==undefined?`<option value="">${vz}</option>`:'')+l.map(x=>`<option value="${x.id}">${esc(f(x))}</option>`).join('');
-let ST={},me=null,cur='painel',C={},OPS=[],ent='clientes',editId=null;
+const PREF=(k,d)=>{try{return localStorage.getItem('cl-'+k)??d}catch{return d}},SETP=(k,v)=>{try{localStorage.setItem('cl-'+k,v)}catch{}};
+const mq=matchMedia('(prefers-color-scheme:dark)'),escuro=()=>{const t=PREF('tema','');return t?t==='dark':mq.matches};
+const SV=d=>`<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IS={dock:'<rect x="2" y="3" width="16" height="14" rx="3"/><path d="M7.5 3v14"/>',sol:'<circle cx="10" cy="10" r="3.5"/><path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4"/>',lua:'<path d="M16.5 11.5A7 7 0 118.5 3.5a5.5 5.5 0 008 8z"/>',busca:'<circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2L17 17"/>',sino:'<path d="M5 8a5 5 0 0110 0c0 4 1.5 5 1.5 5h-13S5 12 5 8zM8.5 16.5a1.6 1.6 0 003 0"/>'};
+const S={user:null,tab:'inicio',st:{},p:null,C:{},f:{},ops:[]},VIEWS={},ACT={},FORMS={},REFRESH={};
+const ALL=['admin','operador','financeiro','motorista'],GER=['admin','operador','financeiro'],OP=['admin','operador'],FIN=['admin','financeiro'];
+const TABS=[['inicio','Visão geral',GER],['nova','Nova operação',OP],['ops','Operações',GER],['rotas','Rotas',OP],['bordo','Minhas entregas',['motorista']],['rastreio','Rastreamento',OP],['clientes','Clientes',GER],['frota','Frota',OP],['motoristas','Motoristas',OP],['financeiro','Financeiro',FIN],['receber','A receber',FIN],['relatorios','Relatórios',GER],['calc','Calculadoras',GER],['users','Equipe',['admin']],['config','Configurações',['admin']]];
+const IC={inicio:'🏠',nova:'➕',ops:'📋',rotas:'🧭',bordo:'🚚',rastreio:'📡',clientes:'👤',frota:'🚛',motoristas:'🪪',financeiro:'💰',receber:'💳',relatorios:'📊',calc:'🧮',users:'👥',config:'⚙️'};
+const can=t=>!!S.user&&TABS.some(x=>x[0]===t&&x[2].includes(S.user.perfil)),pode=()=>S.user&&OP.includes(S.user.perfil);
+const BADGE={ops:()=>S.p?.pendentes_total||0,rastreio:()=>S.p?.alertas||0,receber:()=>S.p?.a_receber||0};
+const STAT={pendente:'Pendente',em_rota:'Em rota',concluida:'Concluída',cancelada:'Cancelada'},PC={concluida:'ok',cancelada:'er',pendente:'n'};
+const pill=s=>`<span class="pill ${PC[s]||''}">${esc(STAT[s]||String(s).replace('_',' '))}</span>`;
+const opt=(l,f,vz)=>(vz!==undefined?`<option value="${''}">${vz}</option>`:'')+l.map(x=>`<option value="${x.id}">${esc(f(x))}</option>`).join('');
+const tbl=(h,body,cls='')=>`<div class="card wrap"><table class="${cls}"><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
+const vz=n=>`<tr><td colspan="${n}" class="mut">Nada por aqui.</td></tr>`;
 
+function toast(m,ok=true){const t=$('#toast');t.setAttribute('role',ok?'status':'alert');t.textContent=m;t.style.background=ok?'var(--ok)':'var(--er)';t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,6000)}
+async function api(path,{method,json}={}){
+  const r=await fetch('/api/'+path,{method:method||(json?'POST':'GET'),headers:json?{'Content-Type':'application/json'}:{},body:json?JSON.stringify(json):undefined});
+  const j=await r.json().catch(()=>({}));
+  if(r.status===401&&path!=='login'&&path!=='primeiro-acesso'){S.user=null;vLogin();throw new Error('Sessão expirada. Entre novamente.')}
+  if(!r.ok)throw new Error(j.erro||'Erro inesperado');
+  return j;
+}
+const run=f=>async(...a)=>{try{await f(...a)}catch(e){toast(e.message,false)}};
+const carregar=(...es)=>Promise.all(es.map(async e=>S.C[e]=await api('cad/'+e)));
+
+/* ---------- sessão ---------- */
+function vLogin(){
+  pararGps();$('#tabs').innerHTML='';$('#bOut').hidden=$('#bSenha').hidden=true;$('#who').textContent='Não conectado';document.body.classList.remove('bordo');
+  const pa=S.st.primeiro_acesso;
+  $('#panel').innerHTML=`<h2 tabindex="-1">${pa?'Primeiro acesso':'Entrar'}</h2>${S.st.suspenso?'<p class="alert">Assinatura suspensa. Procure o suporte.</p>':''}
+  <form class="card" data-f="${pa?'first':'login'}" style="max-width:28rem">${pa?'<p class="mut" style="margin-top:0">Crie o administrador. Não existe usuário nem senha padrão.</p>':''}<div class="row">
+  ${pa?'<label>Nome<input name="nome" required minlength="2" autocomplete="name"></label>':''}
+  <label>Usuário<input name="login" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+  <label>Senha${pa?' (mínimo 6)':''}<span class="pw"><input name="senha" type="password" required minlength="6" autocomplete="${pa?'new-password':'current-password'}"><button type="button" class="sec" data-act="eye" aria-pressed="false">Mostrar</button></span></label></div>
+  <div class="row" style="margin-top:10px"><button>${pa?'Criar administrador e entrar':'Entrar'}</button></div></form>`;
+  $('#panel input').focus();
+}
+FORMS.login=async f=>{S.user=await api('login',{json:{login:f.login.value,senha:f.senha.value}});await entrou()};
+FORMS.first=async f=>{S.user=await api('primeiro-acesso',{json:{nome:f.nome.value,login:f.login.value,senha:f.senha.value}});S.st.primeiro_acesso=false;await entrou()};
+ACT.eye=b=>{const i=b.previousElementSibling,v=i.type==='password';i.type=v?'text':'password';b.textContent=v?'Ocultar':'Mostrar';b.setAttribute('aria-pressed',v)};
+async function entrou(){
+  $('#bOut').hidden=$('#bSenha').hidden=false;$('#who').textContent=`${S.user.nome} · ${S.user.perfil}`;
+  document.body.classList.toggle('bordo',S.user.perfil==='motorista');
+  await go(S.user.perfil==='motorista'?'bordo':'inicio',true);
+}
+ACT.logout=async()=>{pararGps();await api('logout',{json:{}}).catch(()=>{});S.user=null;S.p=null;vLogin()};
+async function start(){
+  S.st=await api('status').catch(()=>({}));document.title='ConnectLog'+(S.st.empresa?' · '+S.st.empresa:'')+' | Transporte e Logística';
+  try{S.user=await api('me')}catch{S.user=null}
+  S.user?await entrou():vLogin();
+}
+ACT.minhasenha=()=>{$('#panel').innerHTML=`<h2 tabindex="-1">Alterar minha senha</h2><form class="card" data-f="senha" style="max-width:28rem"><div class="row"><label>Senha atual<input name="atual" type="password" required autocomplete="current-password"></label><label>Nova senha (mínimo 6)<input name="nova" type="password" required minlength="6" autocomplete="new-password"></label></div><div class="row"><button>Salvar</button><button type="button" class="sec" data-act="voltar">Cancelar</button></div></form>`;$('#panel input').focus()};
+ACT.voltar=()=>go(S.tab,true);
+FORMS.senha=async f=>{await api('minha-senha',{json:{atual:f.atual.value,nova:f.nova.value}});toast('Senha alterada');await go(S.tab,true)};
+
+/* ---------- navegação ---------- */
+function drawNav(){
+  $('#tabs').innerHTML=TABS.filter(t=>can(t[0])).map(([id,l],i)=>{const n=BADGE[id]?BADGE[id]():0,on=id===S.tab;
+  return `<button role="tab" id="t-${id}" aria-selected="${on}" tabindex="${on?0:-1}" aria-controls="panel" aria-keyshortcuts="Alt+${i+1}" data-act="go" data-v="${id}"><span class="ic" aria-hidden="true">${IC[id]}</span><span class="lb">${l}${n?` <span class="bd">${n}<span class="sr"> pendente(s)</span></span>`:''}</span><span class="sc" aria-hidden="true"></span></button>`}).join('');sino()}
+async function refresh(){if(S.user&&S.user.perfil!=='motorista')S.p=await api('painel').catch(()=>S.p);drawNav()}
+async function go(t,quiet){
+  if(!can(t))return;S.tab=t;clearInterval(S.rt);S.rt=null;pararMapa();await refresh();
+  $('#panel').setAttribute('aria-labelledby','t-'+t);await VIEWS[t]();rotular();
+  if(REFRESH[t])S.rt=setInterval(()=>REFRESH[t]().catch(()=>{}),15000);
+  if(!quiet){const h=$('#panel h2');if(h){h.tabIndex=-1;h.focus()}}
+}
+ACT.go=b=>go(b.dataset.v);
+ACT.goF=b=>{S.f.status=b.dataset.s||'';S.f.data=b.dataset.d||'';return go(b.dataset.v)};
+$('#tabs').addEventListener('keydown',e=>{const b=$$('#tabs [role=tab]'),i=b.indexOf(document.activeElement);if(i<0)return;
+  const n={ArrowRight:(i+1)%b.length,ArrowLeft:(i+b.length-1)%b.length,Home:0,End:b.length-1}[e.key];if(n!==undefined){e.preventDefault();b[n].focus();run(go)(b[n].dataset.v)}});
+function rotular(){$$('#panel table').forEach(t=>{const h=$$('thead th',t).map(x=>x.textContent.trim());$$('tbody tr',t).forEach(r=>$$('td',r).forEach((td,i)=>{if(td.colSpan<2)td.dataset.l=h[i]||''}))})}
+const aplicaFiltro=q=>{q=(q||'').toLowerCase().trim();$$('#panel tbody tr').forEach(r=>r.hidden=!!q&&!r.textContent.toLowerCase().includes(q))};
+const filtroBox=ph=>`<div class="row"><label style="flex:2">Filtrar nesta tela<input data-filtro placeholder="${ph}" autocomplete="off"></label></div>`;
+
+/* ---------- ferramentas do topo ---------- */
+function aplicaTema(){const d=escuro(),b=$('#bTema');document.documentElement.dataset.theme=d?'dark':'light';$('meta[name=theme-color]').content=d?'#0a121c':'#eef2f6';
+  b.innerHTML=SV(d?IS.sol:IS.lua);b.title=d?'Mudar para o tema claro':'Mudar para o tema escuro';b.setAttribute('aria-label',b.title)}
+mq.addEventListener('change',aplicaTema);
+function aplicaDock(f){const b=$('#bDock');document.documentElement.dataset.dock=f?'closed':'open';SETP('dock',f?'closed':'open');b.setAttribute('aria-expanded',String(!f));b.title=(f?'Mostrar':'Esconder')+' o menu (Ctrl+B)'}
+const dockToggle=()=>aplicaDock(document.documentElement.dataset.dock!=='closed');
+$('.banner').insertAdjacentHTML('afterbegin',`<div class="tools"><button id="bDock" type="button" aria-label="Esconder ou mostrar o menu" aria-controls="nav">${SV(IS.dock)}</button></div>`);
+$('.banner').insertAdjacentHTML('beforeend',`<div class="tools"><button id="bBusca" type="button" aria-keyshortcuts="Control+K">${SV(IS.busca)}<span>Buscar ou ir para…</span><kbd>Ctrl K</kbd></button><button id="bAlr" type="button" aria-label="Avisos" aria-haspopup="true">${SV(IS.sino)}<span class="bd" hidden></span></button><button id="bTema" type="button"></button></div>`);
+$('#bDock').onclick=dockToggle;$('#bTema').onclick=()=>{SETP('tema',escuro()?'light':'dark');aplicaTema()};aplicaTema();aplicaDock(PREF('dock','open')==='closed');
+$('.dica').textContent='Ctrl+K busca. Ctrl+B esconde o menu. Alt+1, Alt+2… trocam de módulo. Esc volta ao Início.';
+function avisos(){const p=S.p,a=[];if(!p)return a;
+  p.vencimentos.forEach(v=>a.push([v.venc<hoje()?'⛔':'⚠️',`${v.tipo}: ${v.item}`,(v.venc<hoje()?'Vencido em ':'Vence em ')+v.venc,v.tipo==='CNH'?'motoristas':'frota']));
+  if(p.alertas)a.push(['🚨',`${p.alertas} alerta(s) de rastreamento (24h)`,'Velocidade ou desvio de rota','rastreio']);
+  if(p.a_receber&&can('receber'))a.push(['💳',`${p.a_receber} frete(s) a receber`,'Operações concluídas sem baixa','receber']);
+  return a.filter(x=>can(x[3]))}
+function sino(){const n=avisos().length,b=$('#bAlr .bd');b.hidden=!n;b.textContent=n}
+const fechaAlr=()=>$('#alr')?.remove();
+$('#bAlr').onclick=e=>{e.stopPropagation();if($('#alr'))return fechaAlr();const a=avisos();
+  document.body.insertAdjacentHTML('beforeend',`<div id="alr" role="dialog" aria-label="Avisos">${a.length?a.map(x=>`<button data-go="${x[3]}"><span aria-hidden="true">${x[0]}</span><span>${esc(x[1])}<small>${esc(x[2])}</small></span></button>`).join(''):'<p>Nenhum aviso. Tudo em dia ✔</p>'}</div>`)};
+document.addEventListener('click',e=>{const g=e.target.closest('#alr [data-go]');if(g){fechaAlr();run(go)(g.dataset.go)}else if(!e.target.closest('#alr'))fechaAlr()});
+async function irFiltro(tab,q){await go(tab);const i=$('#panel [data-filtro]');if(i){i.value=q;i.dispatchEvent(new Event('input',{bubbles:true}))}}
+function itensPal(){const t=TABS.filter(x=>can(x[0])).map(([id,l])=>({i:IC[id],t:l,s:'Módulo',f:()=>go(id)}));
+  if(can('clientes'))(S.C.clientes||[]).forEach(c=>t.push({i:'👤',t:c.nome,s:'Cliente',f:()=>irFiltro('clientes',c.nome)}));
+  if(can('frota'))(S.C.veiculos||[]).forEach(v=>t.push({i:'🚛',t:v.placa,s:'Veículo',f:()=>irFiltro('frota',v.placa)}));
+  if(can('motoristas'))(S.C.motoristas||[]).forEach(m=>t.push({i:'🪪',t:m.nome,s:'Motorista',f:()=>irFiltro('motoristas',m.nome)}));
+  if(can('ops'))(S.ops||[]).slice(0,60).forEach(o=>t.push({i:'📋',t:`#${o.id} ${o.cliente||o.endereco}`,s:'Operação · '+(STAT[o.status]||o.status),f:()=>irFiltro('ops','#'+o.id)}));
+  return t}
+async function abrePal(){if(!S.user||$('#pal'))return;
+  if(S.user.perfil!=='motorista')await Promise.all(['clientes','veiculos','motoristas'].map(e=>api('cad/'+e).then(r=>S.C[e]=r).catch(()=>{})));
+  const todos=itensPal();let sel=0,lst=todos;
+  document.body.insertAdjacentHTML('beforeend',`<div id="pal" role="dialog" aria-modal="true" aria-label="Busca rápida"><div><input id="palq" placeholder="Módulo, cliente, veículo, motorista ou operação…" autocomplete="off" aria-label="Busca rápida"><ul id="pall" role="listbox"></ul></div></div>`);
+  const fecha=()=>{$('#pal')?.remove();document.removeEventListener('keydown',tk,true)},
+  des=()=>{$('#pall').innerHTML=lst.slice(0,40).map((x,k)=>`<li role="option" class="${k===sel?'on':''}" data-k="${k}"><span aria-hidden="true">${x.i}</span><span>${esc(x.t)}</span><small>${esc(x.s)}</small></li>`).join('')||'<li class="mut">Nada encontrado.</li>';$('#pall .on')?.scrollIntoView({block:'nearest'})},
+  usa=k=>{const x=lst[k];if(x){fecha();run(x.f)()}},
+  tk=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();fecha()}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sel=Math.max(0,Math.min(Math.min(lst.length,40)-1,sel+(e.key==='ArrowDown'?1:-1)));des()}else if(e.key==='Enter'){e.preventDefault();usa(sel)}};
+  document.addEventListener('keydown',tk,true);des();$('#palq').focus();
+  $('#palq').oninput=e=>{const q=e.target.value.toLowerCase().trim();lst=q?todos.filter(x=>(x.t+' '+x.s).toLowerCase().includes(q)):todos;sel=0;des()};
+  $('#pall').onclick=e=>{const li=e.target.closest('li[data-k]');if(li)usa(+li.dataset.k)};$('#pal').onmousedown=e=>{if(e.target.id==='pal')fecha()}}
+$('#bBusca').onclick=run(abrePal);
+addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey){const k=e.key.toLowerCase();if(k==='k'){e.preventDefault();run(abrePal)()}else if(k==='b'){e.preventDefault();dockToggle()}return}
+  if(!S.user)return;
+  if(e.altKey&&/^[1-9]$/.test(e.key)){const t=TABS.filter(x=>can(x[0]))[+e.key-1];if(t){e.preventDefault();run(go)(t[0])}}
+  else if(e.altKey&&e.key.toLowerCase()==='q'){e.preventDefault();run(ACT.logout)()}
+  else if(e.key==='Escape'&&!$('#pal')&&!$('#alr')&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){const t=TABS.find(x=>can(x[0]));if(t&&t[0]!==S.tab)run(go)(t[0])}});
+const tick=()=>$('#clk').textContent=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});tick();setInterval(tick,30000);
+let evInst;addEventListener('beforeinstallprompt',e=>{e.preventDefault();evInst=e;$('#bInst').hidden=false});
+$('#bInst').onclick=async()=>{if(evInst){evInst.prompt();evInst=null;$('#bInst').hidden=true}};
+
+/* ---------- delegação de eventos ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=ACT[b.dataset.act];if(a){e.preventDefault();run(a)(b)}});
+document.addEventListener('submit',e=>{const f=e.target.closest('form[data-f]');if(!f)return;e.preventDefault();run(FORMS[f.dataset.f])(f)});
+document.addEventListener('input',e=>{const t=e.target;if(t.matches('[data-filtro]'))aplicaFiltro(t.value);if(t.closest('[data-calc]'))calcular()});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.flt){S.f[t.dataset.flt]=t.value;run(go)(S.tab,true)}
+  if(t.id==='nCli'){const c=(S.C.clientes||[]).find(x=>x.id==t.value);if(c){$('#nEnd').value=c.endereco||'';$('#nLa').value=c.lat??'';$('#nLn').value=c.lng??''}}});
+ACT.geo=async b=>{const r=await api('geocode?q='+encodeURIComponent($('#'+b.dataset.e).value));$('#'+b.dataset.la).value=r.lat;$('#'+b.dataset.ln).value=r.lng;toast('Coordenadas preenchidas')};
+
+/* ---------- cadastros (clientes, frota, motoristas) ---------- */
 const CAD={
  transportadoras:{t:'Transportadoras',f:[['nome','Nome'],['cnpj','CNPJ'],['telefone','Telefone'],['email','E-mail','email']]},
  clientes:{t:'Clientes',f:[['nome','Nome'],['documento','CPF/CNPJ'],['telefone','Telefone'],['endereco','Endereço, cidade, UF'],['lat','Latitude','number'],['lng','Longitude','number']]},
  veiculos:{t:'Veículos',f:[['placa','Placa'],['modelo','Modelo'],['tipo','Tipo (VUC, Toco, Carreta…)'],['capacidade_kg','Capacidade (kg)','number'],['km','Km atual','number'],['venc_documento','Venc. documento','date'],['transportadora_id','Transportadora','sel:transportadoras'],['status','Status','opt:disponivel,em_viagem,manutencao']]},
- motoristas:{t:'Motoristas',f:[['nome','Nome'],['cnh','CNH'],['categoria','Categoria'],['validade_cnh','Validade da CNH','date'],['telefone','Telefone'],['status','Status','opt:ativo,inativo']]}
-};
-const TABS={painel:['Painel',['admin','operador','financeiro']],operacoes:['Operações',['admin','operador']],rastreio:['Rastreamento',['admin','operador']],
- rotas:['Rotas',['admin','operador']],cadastros:['Cadastros',['admin','operador']],financeiro:['Financeiro',['admin','financeiro']],usuarios:['Usuários',['admin']]};
+ motoristas:{t:'Motoristas',f:[['nome','Nome'],['cnh','CNH'],['categoria','Categoria'],['validade_cnh','Validade da CNH','date'],['telefone','Telefone'],['status','Status','opt:ativo,inativo']]}};
+function campo(ent,[k,l,t='text']){
+  const id=`c_${ent}_${k}`;let i;
+  if(t.startsWith('sel:'))i=`<select id="${id}" name="${k}"><option value=""></option>${(S.C[t.slice(4)]||[]).map(x=>`<option value="${x.id}">${esc(x.nome||x.placa)}</option>`).join('')}</select>`;
+  else if(t.startsWith('opt:'))i=`<select id="${id}" name="${k}">${t.slice(4).split(',').map(o=>`<option>${o}</option>`).join('')}</select>`;
+  else i=`<input id="${id}" name="${k}" type="${t}"${t==='number'?' step="any"':''}${k===CAD[ent].f[0][0]?' required':''}>`;
+  return `<label>${l}${i}</label>`}
+const cel=(r,[k,,t='text'])=>{if(t.startsWith('sel:')){const o=(S.C[t.slice(4)]||[]).find(x=>x.id===r[k]);return o?(o.nome||o.placa):''}return r[k]??''};
+async function cadCard(ent){
+  const c=CAD[ent];await carregar(ent,...c.f.filter(f=>(f[2]||'').startsWith('sel:')).map(f=>f[2].slice(4)));const ed=S.f['ed_'+ent];
+  return `<h3>${c.t}</h3><form class="card" data-f="cad" data-ent="${ent}"><div class="row">${c.f.map(f=>campo(ent,f)).join('')}</div><div class="row">${ent==='clientes'?'<button type="button" class="sec" data-act="geo" data-e="c_clientes_endereco" data-la="c_clientes_lat" data-ln="c_clientes_lng">Buscar coordenadas</button>':''}<button>${ed?'Salvar alterações':'Cadastrar'}</button>${ed?`<button type="button" class="sec" data-act="cancelaEd" data-ent="${ent}">Cancelar edição</button>`:''}</div></form>`+
+   tbl([...c.f.map(f=>f[1]),''],S.C[ent].map(r=>`<tr>${c.f.map(f=>`<td>${f[0]==='status'?`<span class="pill ${r.status==='disponivel'||r.status==='ativo'?'ok':r.status==='manutencao'||r.status==='inativo'?'er':''}">${esc(r.status)}</span>`:esc(cel(r,f))}</td>`).join('')}<td><button class="sec mini" data-act="edCad" data-ent="${ent}" data-id="${r.id}">Editar</button></td></tr>`).join('')||vz(c.f.length+1))}
+function fillEd(ent){const id=S.f['ed_'+ent];if(!id)return;const r=S.C[ent].find(x=>x.id===id);if(r)CAD[ent].f.forEach(([k])=>{const el=$('#c_'+ent+'_'+k);if(el)el.value=r[k]??''})}
+FORMS.cad=async f=>{const ent=f.dataset.ent,b={};CAD[ent].f.forEach(([k,,t='text'])=>{const v=f.elements[k].value;b[k]=(t==='number'||t.startsWith('sel:'))?(v===''?null:+v):v});
+  const id=S.f['ed_'+ent];await api(id?`cad/${ent}/${id}`:'cad/'+ent,{method:id?'PUT':'POST',json:b});S.f['ed_'+ent]=null;toast(id?'Registro atualizado':'Cadastrado com sucesso');await go(S.tab,true)};
+ACT.edCad=async b=>{S.f['ed_'+b.dataset.ent]=+b.dataset.id;await go(S.tab,true);$(`form[data-ent=${b.dataset.ent}]`).scrollIntoView({block:'center'})};
+ACT.cancelaEd=async b=>{S.f['ed_'+b.dataset.ent]=null;await go(S.tab,true)};
+VIEWS.clientes=async()=>{$('#panel').innerHTML=`<h2>Clientes</h2>${filtroBox('Nome, telefone, endereço…')}${await cadCard('clientes')}`;fillEd('clientes')};
+VIEWS.frota=async()=>{const [a,b]=[await cadCard('veiculos'),await cadCard('transportadoras')];$('#panel').innerHTML=`<h2>Frota</h2>${filtroBox('Placa, modelo, transportadora…')}${a}${b}`;fillEd('veiculos');fillEd('transportadoras')};
+VIEWS.motoristas=async()=>{$('#panel').innerHTML=`<h2>Motoristas</h2>${filtroBox('Nome, CNH…')}${await cadCard('motoristas')}`;fillEd('motoristas')};
 
-function toast(t){const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>m.style.display='none',3500)}
-async function api(url,body,method){
-  const r=await fetch('/api/'+url,body===undefined?{}:{method:method||'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  const j=await r.json().catch(()=>({}));
-  if(r.status===401&&url!=='login'){me=null;show();return null}
-  if(!r.ok){toast(j.erro||'Erro inesperado');return null}
-  return j;
-}
-const carregar=(...es)=>Promise.all(es.map(async e=>C[e]=await api('cad/'+e)||[]));
-function show(){
-  document.title='ConnectLog'+(ST.empresa?' · '+ST.empresa:'');
-  $('lt').textContent=ST.primeiro_acesso?'Primeiro acesso: crie o administrador':'Entrar';$('lb').textContent=ST.primeiro_acesso?'Criar administrador':'Entrar';
-  $('login').classList.toggle('hide',!!me);$('app').classList.toggle('hide',!me);
-  if(!me)return;
-  $('who').textContent=me.login+' ('+me.perfil+')';
-  const ks=Object.keys(TABS).filter(k=>TABS[k][1].includes(me.perfil));
-  $('tabs').innerHTML=ks.map(k=>`<button data-t="${k}" onclick="tab('${k}')">${TABS[k][0]}</button>`).join('');
-  tab('painel');
-}
-function tab(n){
-  cur=n;document.querySelectorAll('main section').forEach(s=>s.classList.add('hide'));$('t-'+n).classList.remove('hide');
-  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===n));
-  ({painel:ldPainel,operacoes:ldOps,rastreio:ldRastreio,rotas:ldRotas,cadastros:ldCad,financeiro:ldFin,usuarios:ldUsers})[n]();
-}
-async function entrar(){const r=await api(ST.primeiro_acesso?'primeiro-acesso':'login',{login:$('lu').value,senha:$('lp').value});if(r){ST.primeiro_acesso=false;me=r;show()}}
-async function sair(){await api('logout',{});me=null;show()}
-async function geo(e,la,ln){const r=await api('geocode?q='+encodeURIComponent($(e).value));if(r){$(la).value=r.lat;$(ln).value=r.lng;toast('Coordenadas preenchidas')}}
-function imprimir(h){const w=window.open('','_blank');if(!w)return toast('Libere pop-ups para imprimir');w.document.write(h);w.document.close();w.print()}
+/* ---------- visão geral ---------- */
+VIEWS.inicio=async()=>{
+  const p=S.p,hr=new Date().getHours(),sd=hr<12?'Bom dia':hr<18?'Boa tarde':'Boa noite',n=(a,s)=>(a.find(x=>x.status===s)||{n:0}).n;
+  const dias=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return d}),k=d=>d.toLocaleDateString('sv-SE'),T=Object.fromEntries((p.por_dia||[]).map(x=>[x.data,x])),mx=Math.max(1,...dias.map(d=>(T[k(d)]||{n:0}).n));
+  const sem=(p.por_dia||[]).reduce((s,x)=>s+x.total,0),al=await api('alertas'),ab=n(p.ops,'pendente')+n(p.ops,'em_rota');
+  const botoes=[['nova','Nova operação',''],['ops','Operações','sec'],['rastreio','Rastreamento','sec'],['financeiro','Financeiro','sec']].filter(x=>can(x[0])).map(x=>`<button class="${x[2]}" data-act="go" data-v="${x[0]}">${x[1]}</button>`).join('');
+  $('#panel').innerHTML=`<section class="hero"><i class="gl"></i><div><h2>${sd}, ${esc(S.user.nome.split(' ')[0])}</h2><p>${ab?`${ab} operação(ões) em andamento hoje.`:'Nenhuma operação em andamento hoje.'} Ctrl+K busca qualquer coisa.</p></div><div class="qa">${botoes}</div></section>
+  <ul class="pipe"><li><button data-act="goF" data-v="ops" data-s="pendente"><b>${p.pendentes_total}</b>Pendentes</button></li><li><button data-act="goF" data-v="ops" data-s="em_rota"><b>${n(p.ops,'em_rota')}</b>Em rota hoje</button></li><li><button data-act="goF" data-v="ops" data-s="concluida" data-d="${hoje()}"><b>${n(p.ops,'concluida')}</b>Concluídas hoje</button></li>${can('rastreio')?`<li><button data-act="go" data-v="rastreio"><b>${p.alertas}</b>Alertas (24h)</button></li>`:''}${can('receber')?`<li><button data-act="go" data-v="receber"><b>${p.a_receber}</b>Fretes a receber</button></li>`:''}</ul>
+  <div class="kv"><div>Veículos disponíveis<b>${n(p.frota,'disponivel')}</b></div><div>Em viagem<b>${n(p.frota,'em_viagem')}</b></div><div>Em manutenção<b>${n(p.frota,'manutencao')}</b></div><div>Vencimentos (30 dias)<b>${p.vencimentos.length}</b></div></div>
+  <div class="duo"><section class="card"><h3>Operações · últimos 7 dias</h3><div class="bars">${dias.map(d=>{const t=T[k(d)]||{n:0,total:0};return `<div class="bar" title="${t.n} operação(ões) · ${money(t.total)}"><b>${t.n}</b><i style="height:${Math.max(2,t.n/mx*100)}%"></i><span>${d.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','')}</span></div>`}).join('')}</div>${can('financeiro')?`<p class="mut" style="margin:10px 0 0">Fretes na semana: <b class="mono">${money(sem)}</b></p>`:''}</section>
+  <section class="card"><h3>Bloco de notas</h3><label class="sr" for="notas">Notas</label><textarea id="notas" placeholder="Lembretes do dia… (fica salvo neste aparelho)">${esc(PREF('notas',''))}</textarea></section></div>
+  <h3>Documentos a vencer</h3>${tbl(['Tipo','Item','Vencimento'],p.vencimentos.map(v=>`<tr><td>${esc(v.tipo)}</td><td>${esc(v.item)}</td><td class="${v.venc<hoje()?'bad':''}">${esc(v.venc)}${v.venc<hoje()?' (vencido)':''}</td></tr>`).join('')||vz(3))}
+  <h3>Alertas recentes</h3>${tbl(['Data','Veículo','Tipo','Detalhe'],al.slice(0,8).map(x=>`<tr><td>${esc(x.data)}</td><td>${esc(x.placa)}</td><td><span class="pill er">${esc(x.tipo.replace('_',' '))}</span></td><td>${esc(x.mensagem)}</td></tr>`).join('')||vz(4))}`;
+  $('#notas').oninput=e=>SETP('notas',e.target.value)};
+REFRESH.inicio=async()=>{await refresh()};
 
-/* ---------- Painel ---------- */
-const alRows=a=>a.map(x=>`<tr><td>${esc(x.data)}</td><td>${esc(x.placa)}</td><td class="bad">${esc(x.tipo.replace('_',' '))}</td><td>${esc(x.mensagem)}</td></tr>`).join('')||'<tr><td>Nenhum alerta.</td></tr>';
-async function ldPainel(){
-  const p=await api('painel');if(!p)return;
-  const n=(a,s)=>(a.find(x=>x.status===s)||{n:0}).n;
-  $('cards').innerHTML=[['Operações hoje',p.ops.reduce((s,x)=>s+x.n,0)],['Em rota',n(p.ops,'em_rota')],['Concluídas hoje',n(p.ops,'concluida')],
-   ['Veículos disponíveis',n(p.frota,'disponivel')],['Veículos em viagem',n(p.frota,'em_viagem')],['Em manutenção',n(p.frota,'manutencao')],
-   ['Alertas (24h)',p.alertas],['Vencimentos',p.vencimentos.length]].map(([a,b])=>`<div class="kpi"><b>${b}</b><span>${a}</span></div>`).join('');
-  $('venc').innerHTML=p.vencimentos.map(v=>`<tr><td>${esc(v.tipo)}</td><td>${esc(v.item)}</td><td class="${v.venc<hoje()?'bad':''}">${esc(v.venc)}${v.venc<hoje()?' (vencido)':''}</td></tr>`).join('')||'<tr><td>Nada a vencer.</td></tr>';
-  $('alP').innerHTML=alRows(await api('alertas')||[]);
-}
+/* ---------- nova operação e operações ---------- */
+VIEWS.nova=async()=>{await carregar('clientes','veiculos','motoristas');const C=S.C;
+  $('#panel').innerHTML=`<h2>Nova operação</h2><form class="card" data-f="nova"><div class="row"><label>Tipo<select name="tipo"><option value="entrega">Entrega</option><option value="coleta">Coleta</option></select></label>
+  <label>Cliente<select name="cliente_id" id="nCli">${opt(C.clientes,c=>c.nome,'Selecione…')}</select></label><label style="flex:2">Endereço da parada<input name="endereco" id="nEnd" required></label>
+  <label>Latitude<input name="lat" id="nLa" type="number" step="any"></label><label>Longitude<input name="lng" id="nLn" type="number" step="any"></label></div>
+  <div class="row"><button type="button" class="sec" data-act="geo" data-e="nEnd" data-la="nLa" data-ln="nLn">Buscar coordenadas</button></div>
+  <div class="row"><label>Data<input name="data" type="date" value="${hoje()}" required></label><label>Veículo<select name="veiculo_id">${opt(C.veiculos,v=>`${v.placa} · ${v.status}`,'—')}</select></label>
+  <label>Motorista<select name="motorista_id">${opt(C.motoristas,m=>m.nome,'—')}</select></label><label>Carga<input name="carga"></label>
+  <label>Peso (kg)<input name="peso_kg" type="number" step="any" min="0"></label><label>Frete (R$)<input name="valor_frete" type="number" step="any" min="0"></label></div>
+  <div class="row"><button>Criar operação</button></div></form><p class="mut">Coordenadas permitem rota otimizada e alerta de desvio. Clientes cadastrados já trazem o endereço.</p>`};
+FORMS.nova=async f=>{const num=n=>f[n].value===''?null:+f[n].value,b={tipo:f.tipo.value,endereco:f.endereco.value,data:f.data.value,carga:f.carga.value};
+  ['cliente_id','lat','lng','veiculo_id','motorista_id','peso_kg','valor_frete'].forEach(n=>b[n]=num(n));await api('operacoes',{json:b});toast('Operação criada');await go('ops')};
+const acoesOp=o=>pode()?[o.status==='pendente'?`<button class="mini" data-act="st" data-id="${o.id}" data-s="em_rota">Iniciar</button>`:'',o.status==='em_rota'?`<button class="mini" data-act="st" data-id="${o.id}" data-s="concluida">Concluir</button>`:'',
+  ['pendente','em_rota'].includes(o.status)?`<button class="mini sec del" data-act="st" data-id="${o.id}" data-s="cancelada">Cancelar</button>`:'',`<button class="mini sec" data-act="doc" data-id="${o.id}">Documento</button>`,`<button class="mini sec" data-act="hist" data-id="${o.id}">Histórico</button>`].join(' '):`<button class="mini sec" data-act="hist" data-id="${o.id}">Histórico</button>`;
+VIEWS.ops=async()=>{$('#panel').innerHTML=`<h2>Operações</h2><div class="row"><label>Data<input type="date" data-flt="data" value="${S.f.data||''}"></label><label>Status<select data-flt="status">${[['','Todos'],['pendente','Pendente'],['em_rota','Em rota'],['concluida','Concluída'],['cancelada','Cancelada']].map(x=>`<option value="${x[0]}"${S.f.status===x[0]?' selected':''}>${x[1]}</option>`).join('')}</select></label><label style="flex:2">Filtrar<input data-filtro placeholder="Cliente, endereço, placa, motorista, #número…"></label></div>
+  <div id="opsT"></div><div id="histBox"></div>`;await listaOps()};
+async function listaOps(){const q=new URLSearchParams();if(S.f.data)q.set('data',S.f.data);if(S.f.status)q.set('status',S.f.status);S.ops=await api('operacoes?'+q);
+  const box=$('#opsT');if(!box)return;box.innerHTML=tbl(['#','Tipo','Cliente / endereço','Data','Veículo / motorista','Carga','Frete','Status',''],S.ops.map(o=>`<tr><td class="mono">#${o.id}</td><td>${o.tipo}</td><td>${esc(o.cliente)}<br><small class="mut">${esc(o.endereco)}</small></td><td>${esc(o.data)}</td><td>${esc(o.placa)}<br><small class="mut">${esc(o.motorista)}</small></td><td>${esc(o.carga)}${o.peso_kg?`<br><small class="mut">${o.peso_kg} kg</small>`:''}</td><td class="num">${o.valor_frete!=null?money(o.valor_frete):''}</td><td>${pill(o.status)}${o.pago?' <span class="pill ok">pago</span>':''}</td><td>${acoesOp(o)}</td></tr>`).join('')||vz(9));rotular();aplicaFiltro($('[data-filtro]')?.value)}
+REFRESH.ops=listaOps;
+ACT.st=async b=>{let obs='';if(b.dataset.s==='cancelada'){obs=prompt('Motivo do cancelamento (opcional):');if(obs===null)return}
+  await api(`operacoes/${b.dataset.id}/status`,{json:{status:b.dataset.s,obs}});toast('Status atualizado');await go(S.tab,true)};
+ACT.hist=async b=>{const h=await api(`operacoes/${b.dataset.id}/historico`);$('#histBox').innerHTML=`<h3>Histórico da operação #${b.dataset.id}</h3>`+tbl(['Data','Status','Usuário','Observação'],h.map(x=>`<tr><td>${esc(x.data)}</td><td>${pill(x.status)}</td><td>${esc(x.usuario)}</td><td>${esc(x.obs)}</td></tr>`).join(''));rotular();$('#histBox').scrollIntoView({behavior:'smooth'})};
+function imprimir(h){const w=window.open('','_blank');if(!w)return toast('Libere pop-ups para imprimir',false);w.document.write(h);w.document.close();w.print()}
+ACT.doc=async b=>{const o=await api(`operacoes/${b.dataset.id}/documento`,{json:{}});
+  imprimir(`<title>${esc(o.documento)}</title><body style="font:15px sans-serif;max-width:720px;margin:24px auto"><h2>Documento de Transporte ${esc(o.documento)}</h2><p><small>Documento interno de controle. Não substitui CT-e/DACTE.</small></p>
+  <p><b>Tipo:</b> ${esc(o.tipo)} &nbsp; <b>Data:</b> ${esc(o.data)}<br><b>Transportadora:</b> ${esc(o.transportadora)} ${esc(o.transportadora_cnpj)}<br><b>Veículo:</b> ${esc(o.placa)} ${esc(o.modelo)}<br><b>Motorista:</b> ${esc(o.motorista)} (CNH ${esc(o.cnh)})</p>
+  <p><b>Cliente:</b> ${esc(o.cliente)} ${esc(o.cliente_doc)}<br><b>Endereço:</b> ${esc(o.endereco)}</p><p><b>Carga:</b> ${esc(o.carga)} &nbsp; <b>Peso:</b> ${o.peso_kg??''} kg &nbsp; <b>Frete:</b> ${o.valor_frete!=null?money(o.valor_frete):''}</p>
+  <p style="margin-top:60px">Assinatura do recebedor: ______________________________</p></body>`)};
 
-/* ---------- Operações ---------- */
-async function ldOps(){
-  await carregar('clientes','veiculos','motoristas');
-  $('ocl').innerHTML=opt(C.clientes,c=>c.nome,'Selecione…');
-  $('ove').innerHTML=opt(C.veiculos,v=>`${v.placa} (${v.status})`,'—');
-  $('omo').innerHTML=opt(C.motoristas,m=>m.nome,'—');
-  if(!$('odt').value)$('odt').value=hoje();
-  listaOps();
-}
-function pickCli(){const c=C.clientes.find(x=>x.id==$('ocl').value);if(!c)return;$('oend').value=c.endereco||'';$('olat').value=c.lat??'';$('olng').value=c.lng??''}
-async function addOp(){
-  const n=id=>$(id).value===''?null:+$(id).value;
-  const r=await api('operacoes',{tipo:$('otp').value,cliente_id:n('ocl'),endereco:$('oend').value,lat:n('olat'),lng:n('olng'),data:$('odt').value,
-   veiculo_id:n('ove'),motorista_id:n('omo'),carga:$('oca').value,peso_kg:n('ope'),valor_frete:n('ovl')});
-  if(r){['oend','olat','olng','oca','ope','ovl'].forEach(i=>$(i).value='');$('ocl').value='';toast('Operação criada');listaOps()}
-}
-const acoes=o=>[
-  o.status==='pendente'?`<button class="s" onclick="st(${o.id},'em_rota')">Iniciar</button>`:'',
-  o.status==='em_rota'?`<button class="s" onclick="st(${o.id},'concluida')">Concluir</button>`:'',
-  o.status==='pendente'||o.status==='em_rota'?`<button class="s" onclick="st(${o.id},'cancelada')">Cancelar</button>`:'',
-  `<button class="s" onclick="doc(${o.id})">Documento</button>`,`<button class="s" onclick="verHist(${o.id})">Histórico</button>`].join(' ');
-async function listaOps(){
-  const q=new URLSearchParams();if($('fdt').value)q.set('data',$('fdt').value);if($('fst').value)q.set('status',$('fst').value);
-  OPS=await api('operacoes?'+q)||[];
-  $('ops').innerHTML=OPS.map(o=>`<tr><td>${o.id}</td><td>${o.tipo}</td><td>${esc(o.cliente)}<br><small>${esc(o.endereco)}</small></td><td>${esc(o.data)}</td>
-   <td>${esc(o.placa)}<br><small>${esc(o.motorista)}</small></td><td>${esc(o.carga)}${o.peso_kg?'<br><small>'+o.peso_kg+' kg</small>':''}</td>
-   <td>${o.valor_frete!=null?R(o.valor_frete):''}</td><td><span class="badge ${o.status}">${o.status.replace('_',' ')}</span></td><td>${acoes(o)}</td></tr>`).join('')||'<tr><td>Nenhuma operação encontrada.</td></tr>';
-}
-async function st(id,status){
-  const obs=status==='cancelada'?prompt('Motivo do cancelamento (opcional):')||'':'';
-  if(await api(`operacoes/${id}/status`,{status,obs})){toast('Status atualizado');listaOps()}
-}
-async function verHist(id){
-  const h=await api(`operacoes/${id}/historico`)||[];
-  $('histBox').classList.remove('hide');
-  $('histBox').innerHTML=`<b>Histórico da operação #${id}</b><div class="t"><table>${h.map(x=>`<tr><td>${esc(x.data)}</td><td>${esc(x.status.replace('_',' '))}</td><td>${esc(x.usuario)}</td><td>${esc(x.obs)}</td></tr>`).join('')}</table></div>`;
-  $('histBox').scrollIntoView();
-}
-async function doc(id){
-  const o=await api(`operacoes/${id}/documento`,{});if(!o)return;
-  imprimir(`<title>${esc(o.documento)}</title><body style="font:15px sans-serif;max-width:720px;margin:24px auto">
-  <h2>Documento de Transporte ${esc(o.documento)}</h2><p><small>Documento interno de controle. Não substitui CT-e/DACTE.</small></p>
-  <p><b>Tipo:</b> ${esc(o.tipo)} &nbsp; <b>Data:</b> ${esc(o.data)}<br><b>Transportadora:</b> ${esc(o.transportadora)} ${esc(o.transportadora_cnpj)}<br>
-  <b>Veículo:</b> ${esc(o.placa)} ${esc(o.modelo)}<br><b>Motorista:</b> ${esc(o.motorista)} (CNH ${esc(o.cnh)})</p>
-  <p><b>Cliente:</b> ${esc(o.cliente)} ${esc(o.cliente_doc)}<br><b>Endereço:</b> ${esc(o.endereco)}</p>
-  <p><b>Carga:</b> ${esc(o.carga)} &nbsp; <b>Peso:</b> ${o.peso_kg??''} kg &nbsp; <b>Frete:</b> ${o.valor_frete!=null?R(o.valor_frete):''}</p>
-  <p style="margin-top:60px">Assinatura do recebedor: ______________________________</p></body>`);
-}
+/* ---------- rotas ---------- */
+VIEWS.rotas=async()=>{await carregar('motoristas');$('#panel').innerHTML=`<h2>Rotas</h2><form class="card" data-f="rota"><div class="row"><label>Data<input name="data" type="date" value="${hoje()}" required></label><label>Motorista<select name="motorista_id" required>${opt(S.C.motoristas,m=>m.nome)}</select></label><button>Gerar rota</button></div></form><div id="rotaBox"></div>`};
+FORMS.rota=async f=>{const r=await api('rotas/otimizar',{json:{data:f.data.value,motorista_id:+f.motorista_id.value}});
+  $('#rotaBox').innerHTML=r.rota.length?tbl(['Ordem','Tipo','Cliente','Endereço','Status'],r.rota.map(e=>`<tr><td class="mono">${e.ordem}</td><td>${e.tipo}</td><td>${esc(e.cliente)}</td><td>${esc(e.endereco)}</td><td>${pill(e.status)}</td></tr>`).join(''))+`<div class="card"><p style="margin-top:0">Distância estimada (linha reta, ida e volta à base): <b class="mono">${r.distancia_km} km</b></p><a class="btnlink" href="${esc(r.mapa)}" target="_blank" rel="noopener">Abrir rota no Google Maps</a></div>`:'<p class="box">Nenhuma operação pendente ou em rota para esse motorista e data.</p>';rotular()};
 
-/* ---------- Rastreamento ---------- */
-let map,fleetL,trackL;
-function iniciaMapa(){
-  if(typeof L==='undefined'){$('map').textContent='Mapa indisponível (sem acesso ao Leaflet). Use as tabelas abaixo.';return false}
-  if(!map){map=L.map('map').setView(me.deposito,11);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
-    fleetL=L.layerGroup().addTo(map);trackL=L.layerGroup().addTo(map);L.circleMarker(me.deposito,{radius:7,color:'#c2410c'}).bindPopup('Depósito').addTo(map)}
-  setTimeout(()=>map.invalidateSize(),50);return true;
-}
-async function ldRastreio(){
-  await carregar('veiculos');$('rv').innerHTML=opt(C.veiculos,v=>v.placa);
-  if(!$('rdia').value)$('rdia').value=hoje();
-  if(!$('slat').value){$('slat').value=me.deposito[0];$('slng').value=me.deposito[1]}
-  iniciaMapa();ldFrota();$('alR').innerHTML=alRows(await api('alertas')||[]);
-}
-async function ldFrota(){
-  const f=await api('rastreio/frota')||[];
-  $('frota').innerHTML=f.map(x=>`<tr><td>${esc(x.placa)}<br><small>${esc(x.modelo)}</small></td><td><span class="badge ${x.status}">${esc(x.status.replace('_',' '))}</span></td>
-   <td class="${x.velocidade>me.limite?'bad':''}">${x.velocidade!=null?x.velocidade+' km/h':'—'}</td><td>${esc(x.ts)||'sem sinal'}</td></tr>`).join('')||'<tr><td>Nenhum veículo cadastrado.</td></tr>';
-  if(map){fleetL.clearLayers();f.filter(x=>x.lat!=null).forEach(x=>L.marker([x.lat,x.lng]).bindPopup(`${esc(x.placa)}<br>${x.velocidade} km/h<br>${esc(x.ts)}`).addTo(fleetL))}
-}
-async function verTrajeto(){
-  if(!$('rv').value)return toast('Cadastre um veículo primeiro');
-  const t=await api(`rastreio/${$('rv').value}/trajeto?data=${$('rdia').value}`);if(!t)return;
-  $('resTraj').textContent=t.pontos.length?`${t.pontos.length} posições · ${t.distancia_km} km · velocidade máxima ${t.vel_max} km/h`:'Sem posições nesse dia.';
-  $('paradas').innerHTML=t.paradas.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.inicio)}</td><td>${esc(p.fim)}</td><td>${p.minutos}</td></tr>`).join('')||'<tr><td colspan="4">Nenhuma parada longa.</td></tr>';
-  if(map){trackL.clearLayers();if(t.pontos.length){const ll=t.pontos.map(p=>[p.lat,p.lng]);L.polyline(ll,{color:'#0b5cad'}).addTo(trackL);
-    t.paradas.forEach(p=>L.circleMarker([p.lat,p.lng],{radius:8,color:'#c2410c'}).bindPopup(`Parada de ${p.minutos} min`).addTo(trackL));map.fitBounds(ll,{padding:[20,20]})}}
-}
-let gpsId=null,gpsUlt=0;
-function gps(){
-  if(gpsId!==null){navigator.geolocation.clearWatch(gpsId);gpsId=null;$('btGps').textContent='Iniciar compartilhamento';$('gpsSt').textContent='';return}
-  if(!navigator.geolocation||!isSecureContext)return toast('O GPS exige https ou localhost neste aparelho');
-  if(!$('rv').value)return toast('Escolha o veículo');
-  const vid=+$('rv').value;
-  gpsId=navigator.geolocation.watchPosition(p=>{
-    if(Date.now()-gpsUlt<10000)return;gpsUlt=Date.now();
-    const v=p.coords.speed!=null&&!isNaN(p.coords.speed)?p.coords.speed*3.6:0;
-    api('rastreio/posicao',{veiculo_id:vid,lat:p.coords.latitude,lng:p.coords.longitude,velocidade:Math.round(v)});
-    $('gpsSt').textContent=' Enviando… '+new Date().toLocaleTimeString('pt-BR');
-  },e=>toast('Não foi possível obter a localização: '+e.message),{enableHighAccuracy:true,maximumAge:5000});
-  $('btGps').textContent='Parar compartilhamento';
-}
-async function simular(){
-  if(!$('rv').value)return toast('Cadastre um veículo primeiro');
-  const r=await api('rastreio/posicao',{veiculo_id:+$('rv').value,lat:+$('slat').value,lng:+$('slng').value,velocidade:+$('svel').value});
-  if(r){toast('Posição enviada');ldFrota();$('alR').innerHTML=alRows(await api('alertas')||[])}
-}
+/* ---------- rastreamento ---------- */
+const pararMapa=()=>{if(S.map){try{S.map.remove()}catch{}S.map=null}};
+function iniciaMapa(){const m=$('#map');if(!m)return false;if(typeof L==='undefined'){m.innerHTML='<p class="box" style="margin:0">Mapa indisponível (sem acesso ao Leaflet). Use as tabelas abaixo.</p>';return false}
+  S.map=L.map('map').setView(S.user.deposito,11);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(S.map);
+  S.fl=L.layerGroup().addTo(S.map);S.tl=L.layerGroup().addTo(S.map);L.circleMarker(S.user.deposito,{radius:7,color:'#d12f3a'}).bindPopup('Base').addTo(S.map);return true}
+VIEWS.rastreio=async()=>{await carregar('veiculos');$('#panel').innerHTML=`<h2>Rastreamento</h2><div id="map" style="height:340px;border-radius:14px;border:1px solid var(--ln);margin-bottom:14px"></div>
+  <form class="card" data-f="traj"><div class="row"><label>Veículo<select id="rv">${opt(S.C.veiculos,v=>v.placa)}</select></label><label>Dia<input id="rdia" type="date" value="${hoje()}"></label><button>Ver trajeto</button></div><p id="resTraj" class="mut"></p></form>
+  <div id="paradasBox"></div><h3>Frota agora</h3><div id="frotaBox"></div><h3>Alertas</h3><div id="alertasBox"></div>
+  <details class="card"><summary>Simular posição de GPS (testes)</summary><form data-f="simul" style="margin-top:10px"><div class="row"><label>Latitude<input name="lat" type="number" step="any" value="${S.user.deposito[0]}" required></label><label>Longitude<input name="lng" type="number" step="any" value="${S.user.deposito[1]}" required></label><label>Velocidade (km/h)<input name="vel" type="number" step="any" value="0" min="0"></label><button>Enviar posição</button></div></form></details>`;
+  iniciaMapa();await ldFrota();await ldAlertas()};
+async function ldFrota(){const f=await api('rastreio/frota'),box=$('#frotaBox');if(!box)return;
+  box.innerHTML=tbl(['Veículo','Status','Velocidade','Última posição'],f.map(x=>`<tr><td>${esc(x.placa)}<br><small class="mut">${esc(x.modelo)}</small></td><td>${pill(x.status)}</td><td class="${x.velocidade>S.user.limite?'bad':''}">${x.velocidade!=null?x.velocidade+' km/h':'—'}</td><td>${esc(x.ts)||'sem sinal'}</td></tr>`).join('')||vz(4));rotular();
+  if(S.map)S.fl.clearLayers(),f.filter(x=>x.lat!=null).forEach(x=>L.marker([x.lat,x.lng],{icon:L.divIcon({className:'',iconSize:[38,38],iconAnchor:[19,19],html:`<div class="cg-truck ${x.status==='em_viagem'?'on':''} ${x.velocidade>S.user.limite?'ex':''}"><span>🚚</span><b>${esc(x.placa)}</b></div>`})}).bindPopup(`${esc(x.placa)}<br>${x.velocidade} km/h<br>${esc(x.ts)}`).addTo(S.fl))}
+async function ldAlertas(){const a=await api('alertas'),box=$('#alertasBox');if(box){box.innerHTML=tbl(['Data','Veículo','Tipo','Detalhe'],a.map(x=>`<tr><td>${esc(x.data)}</td><td>${esc(x.placa)}</td><td><span class="pill er">${esc(x.tipo.replace('_',' '))}</span></td><td>${esc(x.mensagem)}</td></tr>`).join('')||vz(4));rotular()}}
+REFRESH.rastreio=ldFrota;
+FORMS.traj=async()=>{if(!$('#rv').value)return toast('Cadastre um veículo primeiro',false);const t=await api(`rastreio/${$('#rv').value}/trajeto?data=${$('#rdia').value}`);
+  $('#resTraj').textContent=t.pontos.length?`${t.pontos.length} posições · ${t.distancia_km} km · velocidade máxima ${t.vel_max} km/h`:'Sem posições nesse dia.';
+  $('#paradasBox').innerHTML=tbl(['Parada','Início','Fim','Minutos'],t.paradas.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.inicio)}</td><td>${esc(p.fim)}</td><td>${p.minutos}</td></tr>`).join('')||`<tr><td colspan="4" class="mut">Nenhuma parada longa.</td></tr>`);rotular();
+  if(S.map){S.tl.clearLayers();if(t.pontos.length){const ll=t.pontos.map(p=>[p.lat,p.lng]);L.polyline(ll,{color:'#1d6fd8',weight:4}).addTo(S.tl);t.paradas.forEach(p=>L.circleMarker([p.lat,p.lng],{radius:8,color:'#d12f3a'}).bindPopup(`Parada de ${p.minutos} min`).addTo(S.tl));S.map.fitBounds(ll,{padding:[20,20]})}}};
+FORMS.simul=async f=>{if(!$('#rv').value)return toast('Cadastre um veículo primeiro',false);await api('rastreio/posicao',{json:{veiculo_id:+$('#rv').value,lat:+f.lat.value,lng:+f.lng.value,velocidade:+f.vel.value}});toast('Posição enviada');await ldFrota();await ldAlertas()};
 
-/* ---------- Rotas ---------- */
-async function ldRotas(){await carregar('motoristas');$('rtm').innerHTML=opt(C.motoristas,m=>m.nome);if(!$('rtd').value)$('rtd').value=hoje()}
-async function otimizar(){
-  const r=await api('rotas/otimizar',{data:$('rtd').value,motorista_id:+$('rtm').value});if(!r)return;
-  $('rotaBox').innerHTML=r.rota.length?`<table><thead><tr><th>Ordem</th><th>Tipo</th><th>Cliente</th><th>Endereço</th><th>Status</th></tr></thead><tbody>${r.rota.map(e=>`<tr><td>${e.ordem}</td><td>${e.tipo}</td><td>${esc(e.cliente)}</td><td>${esc(e.endereco)}</td><td>${e.status.replace('_',' ')}</td></tr>`).join('')}</tbody></table>
-   <p>Distância estimada (linha reta, ida e volta ao depósito): <b>${r.distancia_km} km</b></p><p><a href="${esc(r.mapa)}" target="_blank" rel="noopener">Abrir rota no Google Maps</a></p>`:'Nenhuma operação pendente ou em rota para esse motorista e data.';
-}
+/* ---------- minhas entregas (motorista) ---------- */
+const mapaUrl=o=>'https://www.google.com/maps/dir/?api=1&destination='+(o.lat!=null?`${o.lat},${o.lng}`:encodeURIComponent(o.endereco));
+VIEWS.bordo=async()=>{const os=await api('operacoes'),at=os.filter(o=>['pendente','em_rota'].includes(o.status)).sort((a,b)=>a.data.localeCompare(b.data)||a.ordem-b.ordem);
+  S.veic=(at.find(o=>o.veiculo_id)||{}).veiculo_id;const feitas=os.filter(o=>o.status==='concluida'&&o.data===hoje()).length;
+  $('#panel').innerHTML=`<h2>Minhas entregas</h2><section class="card"><h3>Localização</h3><p class="mut" style="margin-top:0">${S.gps!=null?'Enviando a sua localização para a central.':'Compartilhe a localização enquanto estiver em rota. Mantenha a tela aberta.'} <span id="gpsSt"></span></p><button class="grande" data-act="gps">${S.gps!=null?'Parar compartilhamento':'Compartilhar minha localização'}</button></section>
+  <p class="mut">${at.length} pendente(s) · ${feitas} concluída(s) hoje</p>${at.map(o=>`<section class="card"><h3>${o.tipo} · ${esc(o.data)} · ${pill(o.status)}</h3><p style="margin:0 0 6px"><b>${esc(o.cliente||'Cliente')}</b><br>${esc(o.endereco)}</p><p class="mut" style="margin:0 0 12px">${esc(o.carga)} ${o.peso_kg?o.peso_kg+' kg':''}</p>
+  <div class="row"><a class="btnlink grande sec" style="background:var(--sf);color:var(--ink)" href="${esc(mapaUrl(o))}" target="_blank" rel="noopener">Abrir no mapa</a>${o.status==='pendente'?`<button class="grande" data-act="st" data-id="${o.id}" data-s="em_rota">Iniciar</button>`:`<button class="grande" data-act="st" data-id="${o.id}" data-s="concluida">Concluir entrega</button>`}</div></section>`).join('')||'<p class="box">Nenhuma entrega pendente. Bom descanso!</p>'}`};
+REFRESH.bordo=async()=>{if(!document.activeElement||document.activeElement===document.body)await go('bordo',true)};
+function pararGps(){if(S.gps!=null){navigator.geolocation.clearWatch(S.gps);S.gps=null}}
+ACT.gps=async()=>{if(S.gps!=null){pararGps();return go('bordo',true)}
+  if(!navigator.geolocation||!isSecureContext)return toast('O GPS exige https ou localhost neste aparelho',false);if(!S.veic)return toast('Você ainda não tem veículo em uma entrega',false);
+  const vid=S.veic;let ult=0;S.gps=navigator.geolocation.watchPosition(p=>{if(Date.now()-ult<10000)return;ult=Date.now();const v=p.coords.speed!=null&&!isNaN(p.coords.speed)?p.coords.speed*3.6:0;
+    api('rastreio/posicao',{json:{veiculo_id:vid,lat:p.coords.latitude,lng:p.coords.longitude,velocidade:Math.round(v)}}).then(()=>{const s=$('#gpsSt');if(s)s.textContent='Última: '+new Date().toLocaleTimeString('pt-BR')}).catch(e=>toast(e.message,false))},
+    e=>{pararGps();toast('Não foi possível obter a localização: '+e.message,false)},{enableHighAccuracy:true,maximumAge:5000});await go('bordo',true)};
 
-/* ---------- Cadastros ---------- */
-function campo([k,l,t='text']){
-  let i;
-  if(t.startsWith('sel:'))i=`<select id="c_${k}">${opt(C[t.slice(4)],x=>x.nome||x.placa,'')}</select>`;
-  else if(t.startsWith('opt:'))i=`<select id="c_${k}">${t.slice(4).split(',').map(o=>`<option>${o}</option>`).join('')}</select>`;
-  else i=`<input id="c_${k}" type="${t}"${t==='number'?' step="any"':''}>`;
-  return `<label class="f">${l}${i}</label>`;
-}
-const cel=(r,[k,,t='text'])=>{if(t.startsWith('sel:')){const o=C[t.slice(4)].find(x=>x.id===r[k]);return o?(o.nome||o.placa):''}return r[k]??''};
-async function ldCad(){
-  await carregar('transportadoras','clientes','veiculos','motoristas');
-  const c=CAD[ent];
-  $('pills').innerHTML=Object.entries(CAD).map(([k,v])=>`<button class="${k===ent?'p':''}" onclick="ent='${k}';editId=null;ldCad()">${v.t}</button>`).join('');
-  $('cadForm').innerHTML=c.f.map(campo).join('')+(ent==='clientes'?`<button onclick="geo('c_endereco','c_lat','c_lng')">Buscar coordenadas</button>`:'')+
-   `<button class="p" id="btSalvar" onclick="salvarCad()">Cadastrar</button>`;
-  $('cadHead').innerHTML='<tr>'+c.f.map(f=>`<th>${f[1]}</th>`).join('')+'<th></th></tr>';
-  $('cadBody').innerHTML=C[ent].map(r=>'<tr>'+c.f.map(f=>`<td>${esc(cel(r,f))}</td>`).join('')+`<td><button class="s" onclick="editarCad(${r.id})">Editar</button></td></tr>`).join('')||`<tr><td>Nenhum registro.</td></tr>`;
-}
-async function salvarCad(){
-  const b={};CAD[ent].f.forEach(([k,,t='text'])=>{const v=$('c_'+k).value;b[k]=(t==='number'||t.startsWith('sel:'))?(v===''?null:+v):v});
-  const r=editId?await api(`cad/${ent}/${editId}`,b,'PUT'):await api('cad/'+ent,b);
-  if(r){toast(editId?'Registro atualizado':'Cadastrado com sucesso');editId=null;ldCad()}
-}
-function editarCad(id){
-  editId=id;const r=C[ent].find(x=>x.id===id);
-  CAD[ent].f.forEach(([k])=>$('c_'+k).value=r[k]??'');
-  $('btSalvar').textContent='Salvar alterações';$('cadForm').scrollIntoView();
-}
+/* ---------- financeiro, a receber e relatórios ---------- */
+VIEWS.financeiro=async()=>{await carregar('veiculos');const mes=S.f.mes||hoje().slice(0,7),[r,d]=await Promise.all([api('financeiro/resumo?mes='+mes),api('despesas?mes='+mes)]);
+  $('#panel').innerHTML=`<h2>Financeiro</h2><div class="row"><label style="max-width:14rem">Mês<input type="month" data-flt="mes" value="${mes}"></label></div>
+  <div class="kv"><div>Receita (fretes concluídos)<b>${money(r.receita)}</b></div><div>Despesas<b>${money(r.despesa)}</b></div><div>Lucro<b class="${r.lucro<0?'bad':''}">${money(r.lucro)}</b></div><div>A receber (total)<b>${money(r.a_receber)}</b></div></div>
+  <h3>Lançar despesa</h3><form class="card" data-f="desp"><div class="row"><label>Tipo<select name="tipo">${['combustivel','manutencao','pedagio','salario','seguro','outros'].map(t=>`<option>${t}</option>`).join('')}</select></label><label>Veículo<select name="veiculo_id">${opt(S.C.veiculos,v=>v.placa,'Sem veículo')}</select></label><label>Valor (R$)<input name="valor" type="number" step="any" min="0.01" required></label><label>Data<input name="data" type="date" value="${hoje()}"></label><label style="flex:2">Descrição<input name="descricao"></label><button>Lançar</button></div></form>
+  <h3>Por veículo</h3>${tbl(['Veículo','Receita','Despesa','Lucro'],r.por_veiculo.map(v=>`<tr><td>${esc(v.placa)}</td><td class="num">${money(v.receita)}</td><td class="num">${money(v.despesa)}</td><td class="num ${v.lucro<0?'bad':''}">${money(v.lucro)}</td></tr>`).join('')||vz(4))}
+  <h3>Despesas por tipo</h3>${tbl(['Tipo','Total'],r.por_tipo.map(t=>`<tr><td>${esc(t.tipo)}</td><td class="num">${money(t.total)}</td></tr>`).join('')||vz(2))}
+  <h3>Lançamentos do mês</h3>${tbl(['Data','Tipo','Veículo','Descrição','Valor'],d.map(x=>`<tr><td>${esc(x.data)}</td><td>${esc(x.tipo)}</td><td>${esc(x.placa)}</td><td>${esc(x.descricao)}</td><td class="num">${money(x.valor)}</td></tr>`).join('')||vz(5))}`};
+FORMS.desp=async f=>{await api('despesas',{json:{tipo:f.tipo.value,veiculo_id:f.veiculo_id.value||null,valor:f.valor.value,data:f.data.value,descricao:f.descricao.value}});toast('Despesa lançada');await go('financeiro',true)};
+VIEWS.receber=async()=>{const l=await api('receber'),tot=l.reduce((s,o)=>s+o.valor_frete,0);
+  $('#panel').innerHTML=`<h2>A receber</h2><div class="kv"><div>Fretes em aberto<b>${l.length}</b></div><div>Total a receber<b>${money(tot)}</b></div></div>${filtroBox('Cliente, placa, #número…')}`+
+  tbl(['#','Cliente','Data','Veículo','Frete',''],l.map(o=>`<tr><td class="mono">#${o.id}</td><td>${esc(o.cliente)}</td><td>${esc(o.data)}</td><td>${esc(o.placa)}</td><td class="num">${money(o.valor_frete)}</td><td><button class="mini" data-act="pagar" data-id="${o.id}">Dar baixa</button></td></tr>`).join('')||vz(6))};
+ACT.pagar=async b=>{if(!confirm('Confirmar o recebimento deste frete?'))return;await api(`operacoes/${b.dataset.id}/pagar`,{json:{}});toast('Baixa registrada');await go('receber',true)};
+VIEWS.relatorios=async()=>{const de=S.f.de||hoje().slice(0,8)+'01',ate=S.f.ate||hoje(),os=await api(`operacoes?de=${de}&ate=${ate}`);S.rel=os;
+  const agr=(f,v=o=>1)=>Object.entries(os.reduce((a,o)=>{const k=f(o)||'—';(a[k]??=[0,0])[0]++;a[k][1]+=o.status==='concluida'?(o.valor_frete||0):0;return a},{})).sort((a,b)=>b[1][1]-a[1][1]||b[1][0]-a[1][0]);
+  const conc=os.filter(o=>o.status==='concluida'),fr=conc.reduce((s,o)=>s+(o.valor_frete||0),0),lin=a=>a.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="num">${v[0]}</td><td class="num">${money(v[1])}</td></tr>`).join('')||vz(3);
+  $('#panel').innerHTML=`<h2>Relatórios</h2><div class="row"><label>De<input type="date" data-flt="de" value="${de}"></label><label>Até<input type="date" data-flt="ate" value="${ate}"></label><button class="sec" data-act="csv">Exportar CSV</button></div>
+  <div class="kv"><div>Operações no período<b>${os.length}</b></div><div>Concluídas<b>${conc.length}</b></div><div>Canceladas<b>${os.filter(o=>o.status==='cancelada').length}</b></div><div>Frete concluído<b>${money(fr)}</b></div><div>Ticket médio<b>${money(conc.length?fr/conc.length:0)}</b></div></div>
+  <h3>Por status</h3>${tbl(['Status','Operações','Frete concluído'],lin(agr(o=>STAT[o.status]||o.status)))}<h3>Por motorista</h3>${tbl(['Motorista','Operações','Frete concluído'],lin(agr(o=>o.motorista)))}<h3>Por cliente</h3>${tbl(['Cliente','Operações','Frete concluído'],lin(agr(o=>o.cliente)))}`};
+ACT.csv=()=>{const q=v=>`"${String(v??'').replace(/"/g,'""')}"`,l=[['id','tipo','data','cliente','endereco','veiculo','motorista','carga','peso_kg','frete','status','pago'],...S.rel.map(o=>[o.id,o.tipo,o.data,o.cliente,o.endereco,o.placa,o.motorista,o.carga,o.peso_kg,o.valor_frete,o.status,o.pago?'sim':'não'])];
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+l.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download=`operacoes-${hoje()}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
 
-/* ---------- Financeiro ---------- */
-async function ldFin(){
-  if(!$('fm').value)$('fm').value=hoje().slice(0,7);
-  if(!$('ddt').value)$('ddt').value=hoje();
-  await carregar('veiculos');
-  $('dve').innerHTML=opt(C.veiculos,v=>v.placa,'Sem veículo');
-  $('dtp').innerHTML=['combustivel','manutencao','pedagio','salario','seguro','outros'].map(t=>`<option>${t}</option>`).join('');
-  const mes=$('fm').value,r=await api('financeiro/resumo?mes='+mes),d=await api('despesas?mes='+mes);if(!r||!d)return;
-  $('finCards').innerHTML=[['Receita (fretes concluídos)',r.receita],['Despesas',r.despesa],['Lucro',r.lucro]].map(([a,b])=>`<div class="kpi"><b class="${b<0?'bad':''}">${R(b)}</b><span>${a}</span></div>`).join('');
-  $('finV').innerHTML=r.por_veiculo.map(v=>`<tr><td>${esc(v.placa)}</td><td>${R(v.receita)}</td><td>${R(v.despesa)}</td><td class="${v.lucro<0?'bad':''}">${R(v.lucro)}</td></tr>`).join('')||'<tr><td>Sem veículos.</td></tr>';
-  $('finT').innerHTML=r.por_tipo.map(t=>`<tr><td>${esc(t.tipo)}</td><td>${R(t.total)}</td></tr>`).join('')||'<tr><td>Sem despesas no mês.</td></tr>';
-  $('finD').innerHTML=d.map(x=>`<tr><td>${esc(x.data)}</td><td>${esc(x.tipo)}</td><td>${esc(x.placa)}</td><td>${esc(x.descricao)}</td><td>${R(x.valor)}</td></tr>`).join('')||'<tr><td colspan="5">Nenhum lançamento.</td></tr>';
-}
-async function addDesp(){
-  const r=await api('despesas',{tipo:$('dtp').value,veiculo_id:$('dve').value||null,valor:$('dvl').value,data:$('ddt').value,descricao:$('dds').value});
-  if(r){$('dvl').value=$('dds').value='';toast('Despesa lançada');ldFin()}
-}
+/* ---------- calculadoras ---------- */
+VIEWS.calc=async()=>{$('#panel').innerHTML=`<h2>Calculadoras</h2><section class="card" data-calc><h3>Custo da viagem e frete sugerido</h3><div class="row">
+  <label>Distância (km, ida e volta)<input id="cKm" type="number" step="any" min="0" value="100"></label><label>Consumo (km/l)<input id="cCons" type="number" step="any" min="0.1" value="8"></label><label>Combustível (R$/l)<input id="cPrc" type="number" step="any" min="0" value="6"></label>
+  <label>Pedágios (R$)<input id="cPed" type="number" step="any" min="0" value="0"></label><label>Motorista e outros custos (R$)<input id="cOut" type="number" step="any" min="0" value="0"></label><label>Margem (%)<input id="cMar" type="number" step="any" min="0" value="25"></label></div><div id="calcOut" class="kv" style="margin:14px 0 0"></div></section>
+  <p class="mut">Estimativa de apoio. Considere desgaste, manutenção e tempo parado ao fechar o preço.</p>`;calcular()};
+function calcular(){const v=i=>+($('#'+i)?.value)||0,o=$('#calcOut');if(!o)return;const comb=v('cKm')/Math.max(v('cCons'),.1)*v('cPrc'),tot=comb+v('cPed')+v('cOut'),fr=tot*(1+v('cMar')/100);
+  o.innerHTML=`<div>Combustível<b>${money(comb)}</b></div><div>Custo total<b>${money(tot)}</b></div><div>Custo por km<b>${money(v('cKm')?tot/v('cKm'):0)}</b></div><div>Frete sugerido<b>${money(fr)}</b></div><div>Lucro estimado<b>${money(fr-tot)}</b></div>`}
 
-/* ---------- Usuários ---------- */
-async function ldUsers(){
-  const u=await api('usuarios')||[];$('users').innerHTML=u.map(x=>`<tr><td>${esc(x.login)}</td><td>${esc(x.perfil)}</td></tr>`).join('');
-  const b=await api('sistema/backups')||[];
-  $('bkps').innerHTML=b.map(x=>`<tr><td>${esc(x.nome)}</td><td>${x.mb} MB</td><td><a href="/api/sistema/backups/${encodeURIComponent(x.nome)}">Baixar</a></td></tr>`).join('')||'<tr><td>Nenhum backup ainda.</td></tr>';
-}
-async function mkBackup(){if(await api('sistema/backups',{})){toast('Backup criado');ldUsers()}}
-async function addUser(){if(await api('usuarios',{login:$('uu').value,senha:$('us').value,perfil:$('up').value})){$('uu').value=$('us').value='';toast('Usuário criado');ldUsers()}}
+/* ---------- equipe e configurações ---------- */
+VIEWS.users=async()=>{const [u]=[await api('usuarios')];await carregar('motoristas');
+  $('#panel').innerHTML=`<h2>Equipe</h2><form class="card" data-f="user"><div class="row"><label>Nome<input name="nome"></label><label>Usuário<input name="login" required minlength="3" autocapitalize="none"></label><label>Senha (mínimo 6)<input name="senha" type="password" required minlength="6" autocomplete="new-password"></label>
+  <label>Perfil<select name="perfil"><option value="operador">Operador</option><option value="financeiro">Financeiro</option><option value="motorista">Motorista</option><option value="admin">Administrador</option></select></label><label>Motorista vinculado<select name="motorista_id">${opt(S.C.motoristas,m=>m.nome,'— (só para perfil motorista)')}</select></label><button>Criar usuário</button></div></form>
+  ${filtroBox('Usuário, nome, perfil…')}`+tbl(['Usuário','Nome','Perfil','Motorista',''],u.map(x=>`<tr><td>${esc(x.login)}</td><td>${esc(x.nome)}</td><td><span class="pill">${esc(x.perfil)}</span></td><td>${esc(x.motorista)}</td><td><button class="sec mini" data-act="resetSenha" data-id="${x.id}" data-n="${esc(x.login)}">Redefinir senha</button></td></tr>`).join(''))};
+FORMS.user=async f=>{await api('usuarios',{json:{nome:f.nome.value,login:f.login.value,senha:f.senha.value,perfil:f.perfil.value,motorista_id:f.motorista_id.value||null}});toast('Usuário criado');await go('users',true)};
+ACT.resetSenha=async b=>{const n=prompt(`Nova senha para ${b.dataset.n} (mínimo 6 caracteres):`);if(!n)return;await api(`usuarios/${b.dataset.id}/senha`,{json:{nova:n}});toast('Senha redefinida')};
+VIEWS.config=async()=>{const [c,b]=await Promise.all([api('config'),api('sistema/backups')]);
+  $('#panel').innerHTML=`<h2>Configurações</h2><h3>Base da operação (ponto de partida das rotas)</h3><form class="card" data-f="cfg"><div class="row"><label style="flex:2">Endereço da base (para buscar coordenadas)<input id="cfEnd" placeholder="Rua, número, cidade, UF"></label><button type="button" class="sec" data-act="geo" data-e="cfEnd" data-la="cfLa" data-ln="cfLn">Buscar coordenadas</button></div>
+  <div class="row"><label>Latitude<input id="cfLa" name="deposito_lat" type="number" step="any" value="${c.deposito_lat}" required></label><label>Longitude<input id="cfLn" name="deposito_lng" type="number" step="any" value="${c.deposito_lng}" required></label></div>
+  <h3>Regras de rastreamento</h3><div class="row"><label>Limite de velocidade (km/h)<input name="limite_vel" type="number" step="any" value="${c.limite_vel}" required></label><label>Desvio máximo da rota (km)<input name="desvio_km" type="number" step="any" value="${c.desvio_km}" required></label><label>Parada conta após (min)<input name="parada_min" type="number" step="any" value="${c.parada_min}" required></label></div><div class="row"><button>Salvar configurações</button></div></form>
+  <h3>Backups</h3><div class="card"><div class="row"><button data-act="mkBackup">Gerar backup agora</button></div><p class="mut" style="margin-bottom:0">O sistema gera um por dia e guarda os 30 mais recentes.</p></div>`+tbl(['Arquivo','Tamanho',''],b.map(x=>`<tr><td>${esc(x.nome)}</td><td>${x.mb} MB</td><td><a href="/api/sistema/backups/${encodeURIComponent(x.nome)}">Baixar</a></td></tr>`).join('')||vz(3))};
+FORMS.cfg=async f=>{const j={};['deposito_lat','deposito_lng','limite_vel','desvio_km','parada_min'].forEach(k=>j[k]=+f[k].value);const c=await api('config',{json:j});S.user.deposito=[c.deposito_lat,c.deposito_lng];S.user.limite=c.limite_vel;toast('Configurações salvas')};
+ACT.mkBackup=async()=>{await api('sistema/backups',{json:{}});toast('Backup criado');await go('config',true)};
 
-/* Atualiza sozinho para refletir o que outros usuários fazem */
-setInterval(()=>{if(!me)return;if(cur==='operacoes')listaOps();if(cur==='rastreio')ldFrota();if(cur==='painel')ldPainel()},15000);
-$('lp').addEventListener('keydown',e=>e.key==='Enter'&&entrar());
-(async()=>{ST=await api('status')||{};me=await api('me');show()})();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+start();
+
 </script>
 </body>
 </html>

@@ -23,6 +23,7 @@ Contrato com o Central/Gateway: `GET /saude`, `GET /ir/<empresa>`, `GET /api/v1/
 ## 4. Estado atual
 | Item | Situação |
 |---|---|
+| Interface no padrão ConnectFood/ConnectGlass (busca, avisos, menu, tema, celular, perfil motorista) | Pronto e testado em navegador |
 | Cadastros, operações, histórico, documento interno | Pronto e testado (servidor) |
 | Rastreamento, trajeto, paradas, alertas | Pronto e testado (servidor) |
 | Rotas por proximidade + link do Google Maps | Pronto |
