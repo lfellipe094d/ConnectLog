@@ -124,13 +124,44 @@ body.bordo{font-size:18px}body.bordo button,body.bordo input,body.bordo select{m
 .pill.ok{background:color-mix(in srgb,var(--ok) 16%,var(--sf));color:var(--ok)}.pill.er{background:color-mix(in srgb,var(--er) 14%,var(--sf));color:var(--er)}.pill.n{background:var(--sf2);color:var(--mut)}
 .bad{color:var(--er);font-weight:700}h3+.card,h3+.wrap{margin-top:0}details.card>summary{outline-offset:4px}
 body.bordo .tools #bBusca{display:none}
+/* motorista: barra lateral aberta pelo botão de três traços (substitui a barra de baixo) */
+.nv-h{display:none}
+body.bordo #bDock{display:inline-flex!important}
+body.bordo #nav{position:fixed!important;left:0!important;top:0!important;bottom:0!important;width:min(86vw,310px)!important;margin:0!important;padding:18px 12px calc(14px + env(safe-area-inset-bottom))!important;flex-direction:column;border-radius:0 22px 22px 0;transform:translateX(-106%);opacity:1!important;visibility:hidden;overflow:hidden auto;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility .28s;z-index:70;box-shadow:var(--sh)}
+body.bordo.nav-open #nav{transform:none;visibility:visible}
+body.bordo.nav-open::after{content:"";position:fixed;inset:0;background:rgba(10,18,28,.5);z-index:65}
+body.bordo #nav::before{display:none!important}
+body.bordo .nv-h{display:flex;flex-direction:column;gap:2px;padding:4px 10px 16px;border-bottom:1px solid var(--ln);margin-bottom:10px}.nv-h b{font-size:1.25rem}.nv-h small{color:var(--mut)}
+body.bordo #tabs{flex-direction:column!important;overflow:visible!important;gap:4px;padding:0!important;flex:1 0 auto}
+body.bordo #tabs button,body.bordo #bOut{flex-direction:row!important;justify-content:flex-start;gap:14px;width:100%;min-height:54px!important;padding:0 14px!important;font-size:1.02rem}
+body.bordo #tabs .lb,body.bordo #nav:hover .lb{opacity:1!important;flex:1;display:flex;justify-content:space-between;align-items:center;font-size:1.02rem}body.bordo .sc{display:none}body.bordo .ic{font-size:1.35rem;width:1.8rem;text-align:center}
+body.bordo #bOut .lb{font-size:1.02rem;opacity:1}body.bordo #bOut{margin-top:10px;border-top:1px solid var(--ln);border-radius:0 0 14px 14px}
+body.bordo main{padding-left:12px!important;padding-right:12px!important}@media(min-width:1024px){body.bordo main{padding-left:28px!important;padding-right:28px!important}}
+
+/* Centraliza também a marca no cabeçalho durante o login. */
+body.login-screen .banner{justify-content:center!important;position:relative;}
+body.login-screen .banner>span:first-child{display:none!important;}
+body.login-screen .banner h1{margin:0 auto!important;text-align:center;width:100%;}
+/* Centraliza o formulário de login/primeiro acesso na área disponível. */
+body.login-screen main{display:flex;align-items:center;justify-content:center;padding:24px 16px;}
+body.login-screen #panel{width:100%;max-width:28rem;margin:auto;}
+body.login-screen #panel>h2{text-align:center;margin-bottom:20px;}
+body.login-screen #panel>h2::after{margin-left:auto;margin-right:auto;}
+body.login-screen #panel form.card{width:100%;max-width:none;margin:0 auto;}
+/* A interface de navegação e ferramentas só aparece após autenticação. */
+body:not(.autenticado) #nav,
+body:not(.autenticado) .dica,
+body:not(.autenticado) .banner .tools,
+body:not(.autenticado) .banner .esc { display:none!important; }
+body:not(.autenticado) .banner { justify-content:center; }
+body.login-screen #panel>p{text-align:center}body.login-screen #panel>details{margin:14px auto 0;width:100%}
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Pular para o conteúdo</a>
 <div class="app">
 <header class="banner"><span></span><h1>ConnectLog</h1><span class="esc">Pressione Esc para voltar ao Início</span></header>
-<nav id="nav" aria-label="Módulos do sistema"><div id="tabs" role="tablist" aria-label="Módulos"></div>
+<nav id="nav" aria-label="Módulos do sistema"><div class="nv-h"><b>ConnectLog</b><small id="nvWho"></small></div><div id="tabs" role="tablist" aria-label="Módulos"></div>
 <button id="bOut" data-act="logout" aria-keyshortcuts="Alt+Q" hidden><span class="ic" aria-hidden="true">🚪</span><span class="lb">Sair</span><span class="sc" aria-hidden="true">Alt+Q</span></button></nav>
 <div class="dica"></div>
 <main id="main" tabindex="-1"><div id="panel" role="tabpanel"></div></main>
@@ -173,7 +204,7 @@ const carregar=(...es)=>Promise.all(es.map(async e=>S.C[e]=await api('cad/'+e)))
 
 /* ---------- sessão ---------- */
 function vLogin(){
-  pararGps();$('#tabs').innerHTML='';$('#bOut').hidden=$('#bSenha').hidden=true;$('#who').textContent='Não conectado';document.body.classList.remove('bordo');
+  pararGps();$('#tabs').innerHTML='';$('#bOut').hidden=$('#bSenha').hidden=true;$('#who').textContent='Não conectado';const c=document.body.classList;c.toggle('login-screen',!S.user);c.toggle('autenticado',!!S.user);c.remove('bordo');ajustaDock();
   const pa=S.st.primeiro_acesso;
   $('#panel').innerHTML=`<h2 tabindex="-1">${pa?'Primeiro acesso':'Entrar'}</h2>${S.st.suspenso?'<p class="alert">Assinatura suspensa. Procure o suporte.</p>':''}
   <form class="card" data-f="${pa?'first':'login'}" style="max-width:28rem">${pa?'<p class="mut" style="margin-top:0">Crie o administrador. Não existe usuário nem senha padrão.</p>':''}<div class="row">
@@ -188,7 +219,7 @@ FORMS.first=async f=>{S.user=await api('primeiro-acesso',{json:{nome:f.nome.valu
 ACT.eye=b=>{const i=b.previousElementSibling,v=i.type==='password';i.type=v?'text':'password';b.textContent=v?'Ocultar':'Mostrar';b.setAttribute('aria-pressed',v)};
 async function entrou(){
   $('#bOut').hidden=$('#bSenha').hidden=false;$('#who').textContent=`${S.user.nome} · ${S.user.perfil}`;
-  document.body.classList.toggle('bordo',S.user.perfil==='motorista');
+  const c=document.body.classList;c.toggle('login-screen',!S.user);c.toggle('autenticado',!!S.user);c.toggle('bordo',S.user.perfil==='motorista');ajustaDock();
   await go(S.user.perfil==='motorista'?'bordo':'inicio',true);
 }
 ACT.logout=async()=>{pararGps();await api('logout',{json:{}}).catch(()=>{});S.user=null;S.p=null;vLogin()};
@@ -225,7 +256,13 @@ function aplicaTema(){const d=escuro(),b=$('#bTema');document.documentElement.da
   b.innerHTML=SV(d?IS.sol:IS.lua);b.title=d?'Mudar para o tema claro':'Mudar para o tema escuro';b.setAttribute('aria-label',b.title)}
 mq.addEventListener('change',aplicaTema);
 function aplicaDock(f){const b=$('#bDock');document.documentElement.dataset.dock=f?'closed':'open';SETP('dock',f?'closed':'open');b.setAttribute('aria-expanded',String(!f));b.title=(f?'Mostrar':'Esconder')+' o menu (Ctrl+B)'}
-const dockToggle=()=>aplicaDock(document.documentElement.dataset.dock!=='closed');
+const MENU='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
+const ehMotorista=()=>S.user?.perfil==='motorista',navAberto=()=>document.body.classList.contains('nav-open');
+function abreNav(f){document.body.classList.toggle('nav-open',f);$('#bDock').setAttribute('aria-expanded',String(f));if(f)($('#tabs [aria-selected=true]')||$('#tabs button'))?.focus()}
+function ajustaDock(){const m=ehMotorista(),b=$('#bDock');if(!b)return;b.innerHTML=m?MENU:SV(IS.dock);b.setAttribute('aria-label',m?'Abrir o menu':'Esconder ou mostrar o menu');$('#nvWho').textContent=m?S.user.nome:'';if(m){b.title='Menu';b.setAttribute('aria-expanded','false')}else aplicaDock(PREF('dock','open')==='closed');document.body.classList.remove('nav-open')}
+const dockToggle=()=>ehMotorista()?abreNav(!navAberto()):aplicaDock(document.documentElement.dataset.dock!=='closed');
+document.addEventListener('click',e=>{if(navAberto()&&(e.target.closest('#tabs button,#bOut')||!e.target.closest('#nav,#bDock')))abreNav(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&navAberto()){abreNav(false);$('#bDock').focus()}});
 $('.banner').insertAdjacentHTML('afterbegin',`<div class="tools"><button id="bDock" type="button" aria-label="Esconder ou mostrar o menu" aria-controls="nav">${SV(IS.dock)}</button></div>`);
 $('.banner').insertAdjacentHTML('beforeend',`<div class="tools"><button id="bBusca" type="button" aria-keyshortcuts="Control+K">${SV(IS.busca)}<span>Buscar ou ir para…</span><kbd>Ctrl K</kbd></button><button id="bAlr" type="button" aria-label="Avisos" aria-haspopup="true">${SV(IS.sino)}<span class="bd" hidden></span></button><button id="bTema" type="button"></button></div>`);
 $('#bDock').onclick=dockToggle;$('#bTema').onclick=()=>{SETP('tema',escuro()?'light':'dark');aplicaTema()};aplicaTema();aplicaDock(PREF('dock','open')==='closed');

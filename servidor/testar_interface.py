@@ -67,7 +67,7 @@ try:
     pg.set_viewport_size({"width":390,"height":800}); tab(pg,"inicio"); shot(pg,"inicio-celular"); tab(pg,"ops"); shot(pg,"ops-celular")
     pg.click("#bOut"); pg.wait_for_selector("form[data-f=login]"); ok("sair volta ao login",True)
     # motorista
-    ctx2,m=novo(b,390,800); m.goto(URL); m.wait_for_selector("form[data-f=login]"); m.fill("input[name=login]","motor1"); m.fill("input[name=senha]","motor123"); m.click("form button:not([type=button])"); m.wait_for_selector("#t-bordo"); m.wait_for_timeout(500)
+    ctx2,m=novo(b,390,800); m.goto(URL); m.wait_for_selector("form[data-f=login]"); m.fill("input[name=login]","motor1"); m.fill("input[name=senha]","motor123"); m.click("form button:not([type=button])"); m.wait_for_selector("#t-bordo",state="attached"); m.click("#bDock"); m.wait_for_selector("#t-bordo"); m.keyboard.press("Escape"); m.wait_for_timeout(500)
     ok("motorista cai em Minhas entregas",m.inner_text("#panel h2")=="Minhas entregas"); ok("motorista vê só 1 módulo",len(m.query_selector_all("#tabs [role=tab]"))==1)
     shot(m,"bordo")
     r=m.evaluate("fetch('/api/cad/clientes').then(r=>r.status)"); ok("API gerencial bloqueada ao motorista",r==403)
